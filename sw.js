@@ -1,5 +1,5 @@
 // Offline cache. Each release has its own VERSION, and opening Zeed replaces the old saved copy with the new one.
-const VERSION = 'zeed-v29';
+const VERSION = 'zeed-v32';
 const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'fonts/saira-800-italic.woff2'];

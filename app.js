@@ -3,7 +3,7 @@
 /* ---------- constants ---------- */
 
 const KEY = 'ppl-overload-v1';
-const APP_VERSION = '29 (Nov 2026)';
+const APP_VERSION = '32 (Nov 2026)';
 const UNIT = 'kg';
 
 /* ---------- programs ----------
@@ -800,7 +800,11 @@ function topGoal() {
  * rests on:
  *  - Training level matters most. Strength rises fastest in the first months and slows as you get stronger, which
  *    is consistent across training studies. No single study gives a monthly rate per level, so PLAN_RATE holds
- *    estimates set from those ranges; once you've logged four weeks, your own progress is blended in.
+ *    estimates checked against two anchors: trained men added about 6.5% to their bench in 8 weeks of heavy training
+ *    (Schoenfeld et al. 2015), and competitive powerlifters, well past beginner level, added about 10.5–12.8 kg a year
+ *    to their bench in competition (Latella et al., 1,896 lifters). The intermediate rate gives about +10 kg a year
+ *    from a 62.5 kg bench, in line with that. Once you've logged four weeks, your own progress is blended in.
+ *    The rate eases off over time (halving over two years) rather than dropping at a level boundary.
  *  - Age: older lifters gain less muscle from the same training (Peterson, Sen & Gordon 2011, 49 studies), so the
  *    rate is scaled down from 40.
  *  - Sex: men and women make similar relative strength gains, women larger in the upper body (Roberts, Nuckols &
@@ -810,7 +814,7 @@ function topGoal() {
  *  - Breaks: strength holds for about three weeks off and then declines (Bosquet et al. 2013 and later reviews), so
  *    every estimate assumes no gap longer than that.
  */
-const PLAN_RATE = [0.04, 0.025, 0.0125, 0.006, 0.003]; // monthly gain in working weight, Beginner to Elite
+const PLAN_RATE = [0.05, 0.03, 0.0175, 0.01, 0.005]; // monthly gain in working weight, Beginner to Elite
 const FREQ_FACTOR = [0.74, 0.74, 0.82, 0.93, 1.08].map(v => v / 0.82); // by times a week each muscle is trained
 // Lifting experience, and the level it implies. Most people past three years are intermediate rather than advanced,
 // so it sits halfway between; strength standards, when they can be used, place you more precisely.
@@ -827,7 +831,11 @@ function trainingLevel(ex) {
   const best = bestsFor(ex.id, state.sessions).e1rm;
   if (th && bw && best && !isBW(ex)) {
     const ratio = toKg(ex, best) / bw;
-    return { lvl: Math.max(0, th.filter(t => ratio >= t).length - 1), why: `${ratio.toFixed(2)}× bodyweight on ${sex === 'men' ? "men's" : "women's"} standards` };
+    // A level with a fraction: how far you are between this level's line and the next, so the rate eases off
+    // smoothly as you get stronger instead of halving the moment you cross a line.
+    const i = Math.max(0, th.filter(t => ratio >= t).length - 1);
+    const lvl = ratio < th[0] ? 0 : i >= th.length - 1 ? th.length - 1 : i + (ratio - th[i]) / (th[i + 1] - th[i]);
+    return { lvl, name: LEVELS[ratio < th[0] ? 0 : i], why: `${ratio.toFixed(2)}× bodyweight on ${sex === 'men' ? "men's" : "women's"} standards` };
   }
   const exp = state.profile.exp;
   if (exp != null) return { lvl: EXP_LEVEL[exp], why: `lifting ${EXP_OPTIONS[exp][1].toLowerCase()}` };
@@ -871,18 +879,18 @@ function goalPlan(ex) {
 // Projected effective load after `months` of full consistency; the monthly rate tapers as the months go by.
 function projectEff(p, months) {
   let w = p.eff;
-  for (let m = 0; m < months; m += 0.25) w *= 1 + p.r0 / (1 + m / 12) * 0.25;
+  for (let m = 0; m < months; m += 0.25) w *= 1 + p.r0 / (1 + m / 24) * 0.25;
   return w;
 }
 function monthsToEff(p, eff) {
   let w = p.eff, m = 0;
-  while (w < eff && m < 120) { w *= 1 + p.r0 / (1 + m / 12) * 0.25; m += 0.25; }
+  while (w < eff && m < 120) { w *= 1 + p.r0 / (1 + m / 24) * 0.25; m += 0.25; }
   return w >= eff ? m : null;
 }
-// A target rounded to what you can load: down to the exercise's step (whole reps for bodyweight moves).
+// A target rounded to what you can load: the nearest step for the exercise (whole reps for bodyweight moves).
 function roundTarget(p, v) {
   const step = isBW(p.ex) ? 1 : stepOf(p.ex) || 2.5;
-  return p.lower ? Math.ceil(v / step - 1e-9) * step : Math.floor(v / step + 1e-9) * step;
+  return Math.round(v / step) * step;
 }
 
 function goalPlanHtml(ex) {
@@ -894,7 +902,7 @@ function goalPlanHtml(ex) {
     const by = new Date(Date.now() + m * MONTH_MS).toISOString().slice(0, 10);
     return moved ? `<button data-action="goalPick" data-t="${t}" data-by="${by}"><small>${label}</small><b>${wt(ex, t)}</b><small>${dShort(by)}</small></button>` : '';
   }).join('');
-  const li = Math.floor(p.level.lvl), lvlName = p.level.lvl > li ? `${LEVELS[li]} to ${LEVELS[li + 1].toLowerCase()}` : LEVELS[li];
+  const li = Math.floor(p.level.lvl), lvlName = p.level.name || (p.level.lvl > li ? `${LEVELS[li]} to ${LEVELS[li + 1].toLowerCase()}` : LEVELS[li]);
   return `
   <div class="gplan">
     <p class="hint"><b>Starting point:</b> ${lvlName} (${p.level.why})${p.age ? `, age ${p.age}` : ''}, each muscle ${p.freq}× a week.

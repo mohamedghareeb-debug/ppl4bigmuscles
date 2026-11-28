@@ -75,8 +75,8 @@ svg { display: block; }
 .topbar {
   position: sticky; top: 0; z-index: 5;
   padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  /* Solid, so nothing scrolling underneath shows through as a blur behind the title and the iPhone's status bar. */
+  background: var(--bg);
 }
 .topbar h1 { font-size: 30px; font-weight: 750; }
 
