@@ -3,10 +3,104 @@
 /* ---------- constants ---------- */
 
 const KEY = 'ppl-overload-v1';
-const DAYS = ['push', 'pull', 'legs'];
-const DAY_LABEL = { push: 'Push', pull: 'Pull', legs: 'Legs' };
-const DAY_FOCUS = { push: 'Chest, shoulders, triceps', pull: 'Back, rear delts, biceps', legs: 'Quads, hamstrings, calves' };
+const APP_VERSION = '29 (Nov 2026)';
 const UNIT = 'kg';
+
+/* ---------- programs ----------
+ * A program is an ordered list of day slots that you rotate through. A slot knows its name, colour (1–5, from the
+ * categorical palette), the muscles it's responsible for (used by the weekly set check), extra muscles whose
+ * exercises also fit that day (for picker suggestions), and its recommended big lifts. Slots are shared between
+ * programs where they mean the same thing (Legs), so history from any program keeps its label and colour.
+ */
+const SLOTS = {
+  push: { label: 'Push', title: 'Push day', focus: 'Chest, shoulders, triceps', c: 1,
+    muscles: ['chest', 'frontDelts', 'sideDelts', 'triceps'], extra: [], rec: ['Barbell Bench Press'] },
+  pull: { label: 'Pull', title: 'Pull day', focus: 'Back, rear delts, biceps', c: 2,
+    muscles: ['lats', 'upperBack', 'rearDelts', 'biceps'], extra: ['lowerBack'], rec: ['Deadlift'] },
+  legs: { label: 'Legs', title: 'Leg day', focus: 'Quads, hamstrings, glutes, calves', c: 3,
+    muscles: ['quads', 'hamstrings', 'glutes', 'calves'], extra: ['adductors', 'abductors', 'abs', 'lowerBack'], rec: ['Back Squat'] },
+  upper: { label: 'Upper', title: 'Upper body', focus: 'Chest, back, shoulders, arms', c: 1,
+    muscles: ['chest', 'lats', 'upperBack', 'frontDelts', 'sideDelts', 'rearDelts', 'biceps', 'triceps'], extra: [], rec: ['Barbell Bench Press'] },
+  lower: { label: 'Lower', title: 'Lower body', focus: 'Quads, hamstrings, glutes, calves, core', c: 3,
+    muscles: ['quads', 'hamstrings', 'glutes', 'calves'], extra: ['adductors', 'abductors', 'abs', 'lowerBack'], rec: ['Back Squat', 'Deadlift'] },
+  fullA: { label: 'Full A', title: 'Full body A', focus: 'Squat, bench, row, leg curl', c: 1,
+    muscles: ['chest', 'lats', 'upperBack', 'frontDelts', 'sideDelts', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps'],
+    extra: ['calves', 'abs', 'rearDelts', 'adductors', 'abductors', 'lowerBack'], rec: ['Back Squat', 'Barbell Bench Press'] },
+  fullB: { label: 'Full B', title: 'Full body B', focus: 'Deadlift, incline press, pulldown, leg press', c: 2,
+    muscles: ['chest', 'lats', 'upperBack', 'frontDelts', 'sideDelts', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps'],
+    extra: ['calves', 'abs', 'rearDelts', 'adductors', 'abductors', 'lowerBack'], rec: ['Deadlift'] },
+  chestBack: { label: 'Chest/Back', title: 'Chest & back', focus: 'Chest, lats, upper back', c: 1,
+    muscles: ['chest', 'lats', 'upperBack'], extra: ['lowerBack', 'rearDelts'], rec: ['Barbell Bench Press', 'Deadlift'] },
+  shoulderArms: { label: 'Delts/Arms', title: 'Shoulders & arms', focus: 'Delts, biceps, triceps', c: 2,
+    muscles: ['frontDelts', 'sideDelts', 'rearDelts', 'biceps', 'triceps'], extra: ['upperBack'], rec: ['Overhead Press'] },
+  chest: { label: 'Chest', title: 'Chest day', focus: 'Chest', c: 1,
+    muscles: ['chest'], extra: ['frontDelts', 'triceps'], rec: ['Barbell Bench Press'] },
+  back: { label: 'Back', title: 'Back day', focus: 'Lats, upper back, lower back', c: 2,
+    muscles: ['lats', 'upperBack'], extra: ['lowerBack', 'rearDelts'], rec: ['Deadlift'] },
+  shoulders: { label: 'Shoulders', title: 'Shoulder day', focus: 'Front, side and rear delts', c: 4,
+    muscles: ['frontDelts', 'sideDelts', 'rearDelts'], extra: ['upperBack'], rec: ['Overhead Press'] },
+  arms: { label: 'Arms', title: 'Arm day', focus: 'Biceps, triceps', c: 5,
+    muscles: ['biceps', 'triceps'], extra: [], rec: [] },
+};
+
+// sessions = the weekly options offered; def = the default. Two sessions of each day a week makes the first the AMRAP test.
+const PROGRAMS = {
+  ppl: { name: 'Push/Pull/Legs', days: ['push', 'pull', 'legs'], sessions: [3, 6], def: 6,
+    about: 'Pushing muscles, pulling muscles, then legs. The classic split, run once or twice a week.' },
+  ul: { name: 'Upper/Lower', days: ['upper', 'lower'], sessions: [2, 4], def: 4,
+    about: 'Upper body and lower body on alternate days. Simple, with each muscle trained twice a week at four days.' },
+  full: { name: 'Full body', days: ['fullA', 'fullB'], sessions: [2, 3], def: 3,
+    about: 'Every session trains the whole body, alternating two workouts. Good for three days a week or a busy schedule.' },
+  arnold: { name: 'Arnold split', days: ['chestBack', 'shoulderArms', 'legs'], sessions: [3, 6], def: 6,
+    about: 'Chest with back, shoulders with arms, then legs. Made famous by Arnold Schwarzenegger and usually run twice a week.' },
+  bro: { name: 'Bro split', days: ['chest', 'back', 'shoulders', 'arms', 'legs'], sessions: [5], def: 5,
+    about: 'One muscle group a day, five days a week. Lots of work per muscle in each session, each muscle once a week.' },
+};
+
+// How often each muscle gets trained per week, at a given number of sessions.
+const muscleFreq = (id, n) => (id === 'full' ? n : n / PROGRAMS[id].days.length);
+
+// Starting plan for each program day, by exercise name. Names of a switched-away version resolve to the one in use.
+// Checked against the weekly set count: each program's main muscles land near or above 10 sets a week at its
+// default days (full body ~9–10 on big muscles in both of its alternating weeks; 1×-a-week splits run lower by design).
+const DEFAULT_PLANS = {
+  'ppl:push': ['Barbell Bench Press', 'Overhead Press', 'Incline Dumbbell Press', 'Lateral Raise', 'Triceps Pushdown (cable)', 'Pec Deck'],
+  'ppl:pull': ['Deadlift', 'Lat Pulldown', 'Seated Cable Row', 'Reverse Fly', 'Barbell Curl'],
+  'ppl:legs': ['Back Squat', 'Leg Press', 'Leg Curl', 'Leg Extension', 'Standing Calf Raise', 'Hip Adduction', 'Hip Abduction'],
+  'ul:upper': ['Barbell Bench Press', 'Barbell Row', 'Incline Dumbbell Press', 'Lat Pulldown', 'Lateral Raise', 'Barbell Curl', 'Triceps Pushdown (cable)'],
+  'ul:lower': ['Back Squat', 'Romanian Deadlift', 'Leg Press', 'Leg Curl', 'Standing Calf Raise', 'Plank'],
+  'full:fullA': ['Back Squat', 'Barbell Bench Press', 'Barbell Row', 'Leg Curl', 'Lateral Raise', 'Barbell Curl', 'Standing Calf Raise'],
+  'full:fullB': ['Deadlift', 'Incline Dumbbell Press', 'Lat Pulldown', 'Leg Press', 'Overhead Press', 'Triceps Pushdown (cable)', 'Face Pull'],
+  'arnold:chestBack': ['Barbell Bench Press', 'Deadlift', 'Incline Dumbbell Press', 'Lat Pulldown', 'Barbell Row', 'Dumbbell Fly'],
+  'arnold:shoulderArms': ['Overhead Press', 'Lateral Raise', 'Reverse Fly', 'Barbell Curl', 'Triceps Pushdown (cable)', 'Hammer Curl', 'Overhead Triceps Extension'],
+  'arnold:legs': ['Back Squat', 'Romanian Deadlift', 'Leg Press', 'Leg Curl', 'Leg Extension', 'Standing Calf Raise'],
+  'bro:chest': ['Barbell Bench Press', 'Incline Dumbbell Press', 'Dips', 'Cable Crossover', 'Pec Deck'],
+  'bro:back': ['Deadlift', 'Lat Pulldown', 'Barbell Row', 'Seated Cable Row', 'Straight-Arm Pulldown'],
+  'bro:shoulders': ['Overhead Press', 'Lateral Raise', 'Cable Lateral Raise', 'Reverse Fly', 'Face Pull'],
+  'bro:arms': ['Barbell Curl', 'Close-Grip Bench Press', 'Hammer Curl', 'Skull Crusher', 'Preacher Curl', 'Triceps Pushdown (cable)'],
+  'bro:legs': ['Back Squat', 'Romanian Deadlift', 'Leg Press', 'Leg Curl', 'Leg Extension', 'Standing Calf Raise'],
+};
+
+const prog = () => PROGRAMS[state.settings.program] || PROGRAMS.ppl;
+const DAYS_NOW = () => prog().days;
+const slot = id => SLOTS[id] || { label: id, title: id, focus: '', c: 1, muscles: [], extra: [], rec: [] };
+const dayLabel = id => slot(id).label;
+const dayColor = id => `var(--d${slot(id).c})`;
+const dotCls = id => `dot c${slot(id).c}`;
+// Day buttons are tinted with their day's colour (solid when picked), so they need the colour and its text colour.
+const dayVars = id => `--dc:var(--d${slot(id).c});--dco:var(--on-d${slot(id).c})`;
+const sessionsPerWeek = () => state.settings.sessions || prog().def;
+// Every muscle the current program is responsible for, in program order, without repeats.
+const programMuscles = () => [...new Set(DAYS_NOW().flatMap(d => slot(d).muscles))];
+
+// Exercise library groups, by an exercise's first main muscle.
+const REGIONS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Other'];
+const REGION_OF = {
+  chest: 'Chest', lats: 'Back', upperBack: 'Back', lowerBack: 'Back', frontDelts: 'Shoulders', sideDelts: 'Shoulders',
+  rearDelts: 'Shoulders', biceps: 'Arms', triceps: 'Arms', quads: 'Legs', hamstrings: 'Legs', glutes: 'Legs',
+  adductors: 'Legs', abductors: 'Legs', calves: 'Legs', abs: 'Core',
+};
+const REGION_NAME = { 'Deadlift': 'Back', 'Trap Bar Deadlift': 'Back' };
 const DAY_MS = 864e5;
 
 // [day, name, sets, reps, AMRAP target to move up, increment kg, rest s, kind, in default template, alternative to, progression]
@@ -147,25 +241,69 @@ const VARIANTS = [
   ['Chin-up', 'Chin-up (added weight)', null, ['Bodyweight', 'Weighted']],
 ];
 
-const fromCatalogue = ([day, name, sets, reps, target, inc, rest, kind, inPlan, alt, prog]) => newExercise({
-  day, name, sets, reps, target, inc, rest, kind, inPlan: !!inPlan, alt, load: DB_PAIR.has(name) ? 'each' : 'single',
-  ...(prog ? { prog, gap: target - reps } : {}),
-  ...(prog === 'reps' || prog === 'time' ? { weight: 0 } : {}),
+// The first catalogue column (the exercise's original Push/Pull/Legs day) now only feeds `tpl`, the "in the
+// default template" flag that decides which version of a pair is shown on a fresh install.
+const fromCatalogue = ([, name, sets, reps, target, inc, rest, kind, tpl, alt, pr]) => newExercise({
+  name, sets, reps, target, inc, rest, kind, tpl: !!tpl, alt, load: DB_PAIR.has(name) ? 'each' : 'single',
+  ...(pr ? { prog: pr, gap: target - reps } : {}),
+  ...(pr === 'reps' || pr === 'time' ? { weight: 0 } : {}),
 });
 
-// Shows one version of each pair: the one in your plan, else the one trained most recently, else the first listed.
-function initVariants(exs) {
+// Shows one version of each pair: the one in a plan (`inUse`), else the one trained most recently, else the first listed.
+function initVariants(exs, inUse = e => e.inPlan || e.tpl) {
   const lastLog = e => e.log.length ? new Date(e.log[e.log.length - 1].d).getTime() : 0;
   for (const [a, b] of VARIANTS) {
     const ea = exs.find(e => e.name === a), eb = exs.find(e => e.name === b);
     if (!ea || !eb || ea.hidden || eb.hidden) continue;
-    const showB = (eb.inPlan && !ea.inPlan) || (!ea.inPlan && !eb.inPlan && lastLog(eb) > lastLog(ea));
+    const showB = (inUse(eb) && !inUse(ea)) || (!inUse(ea) && !inUse(eb) && lastLog(eb) > lastLog(ea));
     const hide = showB ? ea : eb;
     hide.hidden = true;
     hide.inPlan = false;
   }
   return exs;
 }
+
+// The exercise to use for a name: that exercise, or the version of it you've switched to.
+function resolveName(name) {
+  const e = state.exercises.find(x => x.name === name);
+  if (!e) return null;
+  return e.hidden ? state.exercises.find(x => x.name === variantOf(e)?.name && !x.hidden) || null : e;
+}
+
+const regionOf = e => REGION_NAME[e.name] || REGION_OF[musclesOf(e.id, e.name)?.p[0]] || e.region || 'Other';
+
+/* ---------- plans ----------
+ * state.plans['program:day'] = ordered exercise ids. Plans belong to the program, weights belong to the exercise,
+ * so switching programs keeps every weight and gives each program its own plans.
+ */
+const planKey = (id, p = state.settings.program) => `${p}:${id}`;
+function ensurePlans(p = state.settings.program) {
+  for (const d of PROGRAMS[p].days) {
+    const k = planKey(d, p);
+    if (!state.plans[k]) state.plans[k] = [...new Set((DEFAULT_PLANS[k] || []).map(resolveName).filter(Boolean).map(e => e.id))];
+  }
+}
+const planIds = id => state.plans[planKey(id)] || [];
+const planList = id => planIds(id).map(byId).filter(e => e && !e.hidden);
+const inAnyPlan = e => Object.values(state.plans).some(ids => ids.includes(e.id));
+// Every exercise in the current program's plans, without repeats (for setup and weights).
+const programExercises = () => [...new Set(DAYS_NOW().flatMap(planList))];
+function setPlan(id, ids) { state.plans[planKey(id)] = [...new Set(ids)]; }
+
+// Does an exercise suit this day? Its main muscles are ones the day trains, or it's one of the day's big lifts.
+function fitsSlot(e, id) {
+  const s = slot(id), mm = musclesOf(e.id, e.name);
+  if (s.rec.some(n => n === e.name || n === variantOf(e)?.name)) return true;
+  return !!mm && mm.p.some(m => s.muscles.includes(m) || s.extra.includes(m));
+}
+// The day's recommended big lifts, as the versions currently in use.
+const recFor = id => slot(id).rec.map(resolveName).filter(Boolean);
+
+// The Zeed mark (a Z with a dot, after the Arabic letter ز), the same shapes as icons/icon.svg. Drawn in currentColor.
+const MARK_PATH = 'M324.1 325.4L616.0 325.4L617.9 331.0L620.1 336.4L622.7 341.7L625.5 346.9L628.6 351.9L632.0 356.7L635.6 361.4L639.5 365.8L643.6 370.1L647.9 374.1L652.4 377.9L657.1 381.4L662.0 384.7L667.1 387.7L672.3 390.4L677.7 392.9L683.1 395.0L688.7 396.9L694.4 398.5L700.2 399.7L706.0 400.7L711.8 401.3L717.7 401.7L723.6 401.7L410.8 714.4L681.5 714.4L658.8 809.0L226.9 809.0L249.6 714.4L544.8 425.3L300.1 425.3Z';
+const MARK_DOT = [720.9, 291.3, 76.2];
+const MARK_BOX = [220, 208, 584, 608]; // x, y, width, height around the mark
+const markSvg = (cls = 'mark') => `<svg class="${cls}" viewBox="${MARK_BOX.join(' ')}" aria-hidden="true"><path d="${MARK_PATH}"/><circle cx="${MARK_DOT[0]}" cy="${MARK_DOT[1]}" r="${MARK_DOT[2]}"/></svg>`;
 
 const ICON = {
   check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -178,6 +316,7 @@ const ICON = {
   mvDown: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
   flame: '<svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 .8-3.3 2-4.5.3 1.6 1 2.4 2 3 .2-3-.5-6 1-9z"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   trophy: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
 };
@@ -203,10 +342,26 @@ const loadOf = x => x?.load || 'single';
 const stepOf = e => (loadOf(e) === 'total' ? e.inc * 2 : e.inc);
 const toKg = (x, w) => (unitOf(x) === 'lb' ? w * LB : w);
 // Total load moved, for volume. Assisted moves count bodyweight minus the help, when bodyweight is logged.
+// Weights and reps can't go below zero; a minus sign typed into a number box would otherwise be saved as is.
+const nonNeg = v => Math.max(0, Number(v) || 0);
 const loadKg = (x, w) => (isAssist(x)
   ? Math.max(0, (state.body?.length ? state.body[state.body.length - 1].w : 0) - toKg(x, w))
   : toKg(x, w) * (loadOf(x) === 'each' ? 2 : 1));
 const unitLabel = x => `${unitOf(x)}${isAssist(x) ? ' assist' : loadOf(x) === 'each' ? ' each' : loadOf(x) === 'total' ? ' total' : ''}`;
+// A weight far above or below the last one is usually a typo (100 for 10, or the wrong unit), so the app asks first.
+// With nothing to compare against, it asks when the load is beyond what almost anyone lifts.
+function jumpWarning(x, before, after) {
+  if (!(after > 0) || isBW(x)) return null;
+  const step = stepOf(x) || 2.5, u = unitLabel(x);
+  if (before > 0) {
+    if (after > before * 1.5 && after - before >= 3 * step) return `${fmt(after)} ${u} is a big jump from ${fmt(before)} ${u}. Is that right?`;
+    if (after < before * 0.5 && before - after >= 3 * step) return `${fmt(after)} ${u} is less than half of ${fmt(before)} ${u}. Is that right?`;
+    return null;
+  }
+  if (isAssist(x)) return null;
+  const bw = latestBW(), kg = loadKg(x, after);
+  return kg > (bw ? bw * 3 : 300) ? `${fmt(after)} ${u} is heavier than almost anyone lifts. Is that right?` : null;
+}
 const signed = (x, d) => (d >= 0 ? `+${wt(x, d)}` : `−${wt(x, -d)}`);
 
 /* ---------- bodyweight progression ----------
@@ -253,13 +408,13 @@ function variantWeight(from, w, to, v) {
   return { w: Math.max(0, r2(Math.floor(raw / step + 1e-9) * step)), estimated: true };
 }
 
-// Switches an exercise to its other version: shows that one in its place (same spot, same plan status) and gives it
-// a starting level if it's new. `w` is the weight being used now, which may differ from the saved one mid-workout.
+// Switches an exercise to its other version: that one takes its place in every plan (same spot) and gets a starting
+// level if it's new. `w` is the weight being used now, which may differ from the saved one mid-workout.
 function switchVariant(ex, w = levelOf(ex)) {
   const v = variantOf(ex);
   let to = state.exercises.find(e => e.name === v.name);
   if (!to) {
-    to = { ...fromCatalogue(CATALOGUE.find(c => c[1] === v.name)), day: ex.day };
+    to = fromCatalogue(CATALOGUE.find(c => c[1] === v.name));
     state.exercises.push(to);
   }
   const t = variantWeight(ex, w, to, v);
@@ -268,11 +423,10 @@ function switchVariant(ex, w = levelOf(ex)) {
     setLevel(to, t.w, 'start');
   }
   to.hidden = false;
-  to.inPlan = ex.inPlan;
   ex.hidden = true;
-  ex.inPlan = false;
-  state.exercises.splice(state.exercises.indexOf(to), 1);
-  state.exercises.splice(state.exercises.indexOf(ex), 0, to);
+  for (const k of Object.keys(state.plans)) {
+    state.plans[k] = [...new Set(state.plans[k].map(id => (id === ex.id ? to.id : id)))];
+  }
   return { to, ...t };
 }
 
@@ -400,7 +554,7 @@ function relDays(d) {
 }
 
 function sessionVolume(s) {
-  return Math.round(s.entries.reduce((t, en) => t + en.sets.reduce((u, st) => u + (st.done ? (Number(st.reps) || 0) * loadKg(unitSrc(en), en.weight) : 0), 0), 0));
+  return Math.round(s.entries.reduce((t, en) => t + en.sets.reduce((u, st) => u + (st.done ? nonNeg(st.reps) * Math.max(0, loadKg(unitSrc(en), en.weight)) : 0), 0), 0));
 }
 
 const musclesOf = (exId, name) => byId(exId)?.muscles || MUSCLE_MAP[byId(exId)?.name || name] || null;
@@ -427,7 +581,7 @@ function bestsFor(exId, sessions) {
         if (st.reps <= 20) b.e1rm = Math.max(b.e1rm, epley(en.weight, st.reps));
         if (en.weight > b.heavy || (en.weight === b.heavy && st.reps > b.heavyReps)) { b.heavy = en.weight; b.heavyReps = st.reps; }
         b.maxReps = Math.max(b.maxReps, st.reps);
-        b.sets.push({ w: en.weight, reps: st.reps });
+        b.sets.push({ w: en.weight, reps: st.reps, d: s.date });
       }
     }
   }
@@ -489,10 +643,11 @@ function muscleWeek(ws) {
 
 function fresh() {
   return {
-    v: 7,
+    v: 8,
     setupDone: false,
-    settings: { perWeek: 2, rest: 'auto', deloadAfter: 3, deloadPct: 10, progression: 'scaled', deloadEvery: 6 },
+    settings: { program: 'ppl', sessions: null, rest: 'auto', deloadAfter: 3, deloadPct: 10, progression: 'scaled', deloadEvery: 6 },
     exercises: initVariants(CATALOGUE.map(fromCatalogue)),
+    plans: {},       // 'program:day' → ordered exercise ids
     sessions: [],
     active: null,
     body: [],        // bodyweight log: { d, w }
@@ -508,8 +663,8 @@ function fresh() {
 
 function newExercise(o) {
   return {
-    id: uid(), day: 'push', name: 'New exercise', sets: 3, reps: 10, target: 15, inc: 2.5, rest: 120, kind: 'compound',
-    inPlan: true, weight: null, amrap: true, misses: 0, log: [], ...o,
+    id: uid(), name: 'New exercise', sets: 3, reps: 10, target: 15, inc: 2.5, rest: 120, kind: 'compound',
+    weight: null, amrap: true, misses: 0, log: [], ...o,
   };
 }
 
@@ -545,6 +700,25 @@ function upgrade(s) {
     s.exercises.push(...CATALOGUE.filter(c => !have.has(c[1].toLowerCase())).map(c => ({ ...fromCatalogue(c), inPlan: false })));
     s.v = 7;
   }
+  if (s.v < 8) {
+    // Programs arrive. Your Push/Pull/Legs plans (and their order) become the PPL program's plans; exercises stop
+    // belonging to a day. Custom exercises keep a library group based on the day they were on.
+    s.settings.program = s.settings.program || 'ppl';
+    s.settings.sessions ??= (s.settings.perWeek === 1 ? 3 : 6);
+    s.plans = s.plans || {};
+    if (s.setupDone) {
+      for (const d of ['push', 'pull', 'legs']) {
+        s.plans[`ppl:${d}`] ??= s.exercises.filter(e => e.day === d && e.inPlan && !e.hidden).map(e => e.id);
+      }
+    }
+    s.exercises.forEach(e => {
+      if (!e.region && e.day && !MUSCLE_MAP[e.name] && !e.muscles) e.region = { push: 'Chest', pull: 'Back', legs: 'Legs' }[e.day];
+      delete e.inPlan;
+      delete e.day;
+    });
+    delete s.settings.perWeek;
+    s.v = 8;
+  }
   if (s.setupDone) s.seenIntro = true; // the walkthrough is for first launch only
   return s;
 }
@@ -557,13 +731,39 @@ function load() {
   return fresh();
 }
 
+// Fills in any program day that has no plan yet, from the defaults. Runs whenever state is loaded or replaced.
+function ready(s) {
+  state = s;
+  if (!PROGRAMS[state.settings.program]) state.settings.program = 'ppl';
+  state.profile = state.profile || {}; // optional age and lifting experience, for goal suggestions
+  // Older versions saved a negative weight or rep count if a minus sign was typed; put any such values back to zero.
+  const fixEntries = list => (list || []).forEach(en => {
+    if (en.weight < 0) en.weight = 0;
+    (en.sets || []).forEach(st => { if (st.reps < 0) st.reps = 0; });
+  });
+  state.sessions.forEach(x => fixEntries(x.entries));
+  fixEntries(state.active?.entries);
+  state.exercises.forEach(e => { if (e.weight < 0) e.weight = 0; (e.log || []).forEach(l => { if (l.w < 0) l.w = 0; }); });
+  ensurePlans();
+  return state;
+}
+
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
   catch (e) { toast('Could not save. Storage may be full or blocked.'); }
 }
 
-let state = load();
-const ui = { tab: 'today', day: null, test: null, progDay: 'push', exId: null };
+let state;
+ready(load());
+const ui = { tab: 'today', day: null, test: null, progDay: null, exId: null };
+
+// <option>s for an exercise <select>, grouped by body region.
+function exerciseOptions(list, selectedId) {
+  return REGIONS.map(r => {
+    const xs = list.filter(e => regionOf(e) === r);
+    return xs.length ? `<optgroup label="${r}">${xs.map(e => `<option value="${e.id}" ${e.id === selectedId ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>` : '';
+  }).join('');
+}
 
 function setWeight(ex, w, why, date = new Date()) {
   ex.weight = w;
@@ -595,6 +795,153 @@ function topGoal() {
   return live.find(x => !x.i.done) || live[0] || null;
 }
 
+/* ---------- goal planner ----------
+ * Suggests realistic targets and dates, and says how consistent you'd need to be for the goal you pick. What it
+ * rests on:
+ *  - Training level matters most. Strength rises fastest in the first months and slows as you get stronger, which
+ *    is consistent across training studies. No single study gives a monthly rate per level, so PLAN_RATE holds
+ *    estimates set from those ranges; once you've logged four weeks, your own progress is blended in.
+ *  - Age: older lifters gain less muscle from the same training (Peterson, Sen & Gordon 2011, 49 studies), so the
+ *    rate is scaled down from 40.
+ *  - Sex: men and women make similar relative strength gains, women larger in the upper body (Roberts, Nuckols &
+ *    Krieger 2020). So sex only decides which strength standards place your level, not the rate.
+ *  - Frequency: training a muscle more often gave bigger strength gains, mostly through more weekly volume (Grgic
+ *    et al. 2018: effect sizes 0.74, 0.82, 0.93 and 1.08 for 1, 2, 3 and 4+ times a week). FREQ_FACTOR uses those.
+ *  - Breaks: strength holds for about three weeks off and then declines (Bosquet et al. 2013 and later reviews), so
+ *    every estimate assumes no gap longer than that.
+ */
+const PLAN_RATE = [0.04, 0.025, 0.0125, 0.006, 0.003]; // monthly gain in working weight, Beginner to Elite
+const FREQ_FACTOR = [0.74, 0.74, 0.82, 0.93, 1.08].map(v => v / 0.82); // by times a week each muscle is trained
+// Lifting experience, and the level it implies. Most people past three years are intermediate rather than advanced,
+// so it sits halfway between; strength standards, when they can be used, place you more precisely.
+const EXP_OPTIONS = [['0', 'Under 6 months'], ['1', '6–12 months'], ['2', '1–3 years'], ['3', 'Over 3 years']];
+const EXP_LEVEL = [0, 1, 2, 2.5];
+// The monthly rate for a level, which may fall between two (2.5 is halfway from Intermediate to Advanced).
+const rateFor = lvl => { const i = Math.floor(lvl), f = lvl - i; return PLAN_RATE[i] + f * ((PLAN_RATE[i + 1] ?? PLAN_RATE[i]) - PLAN_RATE[i]); };
+const MONTH_MS = 30.44 * DAY_MS;
+const dYear = d => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+// Your level, from strength standards if bodyweight, sex and an estimated max are known, else from how long you've lifted.
+function trainingLevel(ex) {
+  const bw = latestBW(), sex = state.settings.standards, th = sex && STANDARDS[sex][ex.name];
+  const best = bestsFor(ex.id, state.sessions).e1rm;
+  if (th && bw && best && !isBW(ex)) {
+    const ratio = toKg(ex, best) / bw;
+    return { lvl: Math.max(0, th.filter(t => ratio >= t).length - 1), why: `${ratio.toFixed(2)}× bodyweight on ${sex === 'men' ? "men's" : "women's"} standards` };
+  }
+  const exp = state.profile.exp;
+  if (exp != null) return { lvl: EXP_LEVEL[exp], why: `lifting ${EXP_OPTIONS[exp][1].toLowerCase()}` };
+  const first = Math.min(Date.now(), ...state.sessions.map(s => new Date(s.date).getTime()));
+  const m = (Date.now() - first) / MONTH_MS;
+  return { lvl: m < 6 ? 0 : m < 12 ? 1 : m < 36 ? 2 : 3, why: `${m < 1 ? 'under a month' : `about ${Math.round(m)} months`} of training logged here`, guess: true };
+}
+
+const ageFactor = a => (!a || a < 40 ? 1 : a < 50 ? 0.85 : a < 60 ? 0.75 : 0.65);
+
+// Everything needed to project an exercise forward. Assisted moves are projected on the load you actually lift
+// (bodyweight minus assistance), so they need a logged bodyweight.
+function goalPlan(ex) {
+  const bw = latestBW(), assist = isAssist(ex);
+  if (assist && !bw) return { error: 'Log your bodyweight on the Profile tab to get suggestions for assisted exercises.' };
+  const toEff = v => (assist ? bw - toKg(ex, v) : v), fromEff = v => (assist ? (bw - v) / (unitOf(ex) === 'lb' ? LB : 1) : v);
+  const cur = levelOf(ex) || 0;
+  if (!(toEff(cur) > 0)) return { error: 'Do a session with this exercise first, so there is a starting point.' };
+  const level = trainingLevel(ex), age = state.profile.age;
+  const freq = Math.max(1, Math.min(4, Math.round(muscleFreq(state.settings.program, sessionsPerWeek()))));
+  const prior = rateFor(level.lvl) * ageFactor(age) * FREQ_FACTOR[freq];
+  // Your own pace over the last 16 weeks, once there are about four weeks and three changes to go on. It counts for
+  // more the longer it runs (up to 60% at four months), and is capped at three times the typical rate in case of typos.
+  const recent = ex.log.filter(l => Date.now() - new Date(l.d).getTime() < 16 * 7 * DAY_MS);
+  let own = null, ownWeight = 0;
+  if (recent.length >= 3) {
+    const months = (Date.now() - new Date(recent[0].d).getTime()) / MONTH_MS, a = toEff(recent[0].w), b = toEff(cur);
+    if (months >= 0.9 && a > 0) {
+      own = Math.max(0, Math.min(3 * prior, Math.pow(b / a, 1 / months) - 1));
+      ownWeight = Math.min(0.6, 0.15 * months);
+    }
+  }
+  const r0 = own == null ? prior : prior * (1 - ownWeight) + own * ownWeight;
+  const planned = sessionsPerWeek(), firstDone = state.sessions.length ? new Date(state.sessions[0].date).getTime() : Date.now();
+  const weeks = Math.min(8, (Date.now() - firstDone) / (7 * DAY_MS));
+  const done = state.sessions.filter(s => Date.now() - new Date(s.date).getTime() < weeks * 7 * DAY_MS).length;
+  const adherence = weeks >= 2 ? Math.min(1, done / (planned * weeks)) : null;
+  return { ex, cur, eff: toEff(cur), toEff, fromEff, r0, own, prior, level, age, freq, planned, adherence, lower: assist };
+}
+
+// Projected effective load after `months` of full consistency; the monthly rate tapers as the months go by.
+function projectEff(p, months) {
+  let w = p.eff;
+  for (let m = 0; m < months; m += 0.25) w *= 1 + p.r0 / (1 + m / 12) * 0.25;
+  return w;
+}
+function monthsToEff(p, eff) {
+  let w = p.eff, m = 0;
+  while (w < eff && m < 120) { w *= 1 + p.r0 / (1 + m / 12) * 0.25; m += 0.25; }
+  return w >= eff ? m : null;
+}
+// A target rounded to what you can load: down to the exercise's step (whole reps for bodyweight moves).
+function roundTarget(p, v) {
+  const step = isBW(p.ex) ? 1 : stepOf(p.ex) || 2.5;
+  return p.lower ? Math.ceil(v / step - 1e-9) * step : Math.floor(v / step + 1e-9) * step;
+}
+
+function goalPlanHtml(ex) {
+  const p = goalPlan(ex);
+  if (p.error) return `<p class="hint">${p.error}</p>`;
+  const sugg = [[8 / 4.345, 'In 8 weeks'], [6, 'In 6 months'], [12, 'In a year']].map(([m, label]) => {
+    const t = Math.max(0, roundTarget(p, p.fromEff(projectEff(p, m))));
+    const moved = p.lower ? t < p.cur : t > p.cur;
+    const by = new Date(Date.now() + m * MONTH_MS).toISOString().slice(0, 10);
+    return moved ? `<button data-action="goalPick" data-t="${t}" data-by="${by}"><small>${label}</small><b>${wt(ex, t)}</b><small>${dShort(by)}</small></button>` : '';
+  }).join('');
+  const li = Math.floor(p.level.lvl), lvlName = p.level.lvl > li ? `${LEVELS[li]} to ${LEVELS[li + 1].toLowerCase()}` : LEVELS[li];
+  return `
+  <div class="gplan">
+    <p class="hint"><b>Starting point:</b> ${lvlName} (${p.level.why})${p.age ? `, age ${p.age}` : ''}, each muscle ${p.freq}× a week.
+    ${p.own != null ? 'Blended with your own progress over the last few months.' : 'Your own progress is blended in once you have four weeks of it.'}</p>
+    ${sugg ? `<div class="gsugg">${sugg}</div><p class="hint small">Realistic targets if you train consistently. Tap one to use it.</p>` : '<p class="hint">Not enough room to suggest a target yet.</p>'}
+    <details class="gmore"><summary>Make suggestions more accurate</summary>
+      <div class="form">
+        <label class="field">Age<input type="number" inputmode="numeric" min="13" max="99" value="${state.profile.age ?? ''}" placeholder="optional" data-bind="profAge"></label>
+        <label class="field">Lifting for<select data-bind="profExp"><option value="">Not set</option>${EXP_OPTIONS.map(([v, l]) => `<option value="${v}" ${String(state.profile.exp ?? '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="field full">Strength standards<select data-bind="profSex"><option value="">Not set</option><option value="men" ${state.settings.standards === 'men' ? 'selected' : ''}>Men's</option><option value="women" ${state.settings.standards === 'women' ? 'selected' : ''}>Women's</option></select></label>
+      </div>
+      <p class="hint small">Standards only change how your level is placed: men and women gain strength at similar relative rates. Bodyweight comes from your log on the Profile tab.</p>
+    </details>
+  </div>`;
+}
+
+// The verdict for the target and date typed in: how likely it is, and how consistent you'd need to be.
+function goalCheckHtml(ex, target, byStr) {
+  const p = goalPlan(ex);
+  if (p.error || !(target >= 0) || !byStr) return '';
+  const months = (new Date(`${byStr}T12:00`).getTime() - Date.now()) / MONTH_MS;
+  const tEff = p.toEff(target), gainNeeded = tEff - p.eff;
+  if (gainNeeded <= 0) return '<p class="hint">That target is at or past where you are now.</p>';
+  if (months <= 0) return '<p class="hint">Pick a date in the future.</p>';
+  const typical = p.fromEff(projectEff(p, months)), gainTypical = projectEff(p, months) - p.eff;
+  const need = gainNeeded / gainTypical, mTo = monthsToEff(p, tEff);
+  // Progress scales with the sessions you actually do, so the share of typical progress needed is roughly the share
+  // of planned sessions needed (never below 6 in 10: much less than that and progress tends to stall).
+  const tenths = Math.max(6, Math.ceil(need * 10));
+  const sessions = `about ${tenths} in 10 planned sessions (${Math.max(1, Math.round(tenths / 10 * p.planned))} of your ${p.planned} a week)`;
+  let tag, head, body;
+  if (need <= 0.75) { tag = 'good'; head = 'Comfortable'; body = `Achievable even with the odd missed week: ${sessions}, and no break longer than 3 weeks.`; }
+  else if (need <= 0.9) { tag = 'good'; head = 'Realistic'; body = `Needs steady training: ${sessions}, and no break longer than 3 weeks.`; }
+  else if (need <= 1) { tag = 'warn'; head = 'Achievable with full consistency'; body = `Needs nearly every planned session (${p.planned} a week), no break over a week or two, plus enough sleep and protein.`; }
+  else if (need <= 1.3) { tag = 'warn'; head = 'Ambitious'; body = 'Faster than typical for your level. Possible with perfect attendance and good recovery, but don\'t count on it.'; }
+  else { tag = 'warn'; head = 'Unlikely by then'; body = 'This is well beyond typical progress for your level in that time.'; }
+  const pace = `At a typical pace you'd be around <b>${wt(ex, Math.max(0, roundTarget(p, typical)))}</b> by ${dShort(`${byStr}T12:00`)}.`;
+  // A realistic date assumes 9 in 10 sessions. Beyond three years the estimate means little, so say so instead.
+  const realistic = mTo == null ? null : mTo / 0.9;
+  const when = need <= 0.9 ? '' : realistic != null && realistic <= 36
+    ? ` A realistic date for ${wt(ex, target)} is around <b>${dYear(Date.now() + realistic * MONTH_MS)}</b>.`
+    : ` ${wt(ex, target)} is more than three years away at a typical pace, so set a nearer milestone first.`;
+  const recent = p.adherence == null ? '' : `<p class="hint small">Over recent weeks you've done ${Math.round(p.adherence * 100)}% of your planned sessions${p.adherence >= Math.min(1, need) ? ', which is on track for this.' : ', so this would need more consistency than lately.'}</p>`;
+  return `<div class="gcheck"><span class="tag ${tag}">${head}</span><p>${body}</p><p class="hint">${pace}${when}</p>${recent}</div>`;
+}
+const updateGoalCheck = () => { const box = $('#gCheck'), ex = byId($('#gEx')?.value); if (box && ex) box.innerHTML = goalCheckHtml(ex, Number($('#gTarget').value), $('#gBy').value); };
+
 function goalSheetHtml(exId) {
   const list = state.exercises.filter(e => e.log.length && !e.hidden);
   const ex = byId(exId) || list.find(e => e.kind === 'main') || list[0];
@@ -603,13 +950,16 @@ function goalSheetHtml(exId) {
   const by = (g ? new Date(g.by) : new Date(Date.now() + 84 * DAY_MS)).toISOString().slice(0, 10);
   return `
   <h2>${g ? 'Edit goal' : 'Set a goal'}</h2>
-  <p class="sub">A target for one exercise by a date. The app shows whether you're on pace.</p>
+  <p class="sub">A target for one exercise by a date. Suggestions come from your level, age and training, and Zeed shows whether you're on pace.</p>
   <div class="form">
-    <label class="field full">Exercise<select id="gEx" data-bind="goalEx">${DAYS.map(d => `<optgroup label="${DAY_LABEL[d]}">${
-      list.filter(e => e.day === d).map(e => `<option value="${e.id}" ${e.id === ex.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
-    <label class="field">Target (${isBW(ex) ? `${repUnit(ex)} per set` : unitLabel(ex)})<input id="gTarget" type="number" inputmode="decimal" step="0.5" min="0" value="${g?.target ?? ''}" placeholder="now ${fmt(levelOf(ex) || 0)}"></label>
-    <label class="field">By<input id="gBy" type="date" value="${by}"></label>
+    <label class="field full">Exercise<select id="gEx" data-bind="goalEx">${exerciseOptions(list, ex.id)}</select></label>
   </div>
+  <div id="gPlan">${goalPlanHtml(ex)}</div>
+  <div class="form">
+    <label class="field">Target (${isBW(ex) ? `${repUnit(ex)} per set` : unitLabel(ex)})<input id="gTarget" type="number" inputmode="decimal" step="0.5" min="0" value="${g?.target ?? ''}" placeholder="now ${fmt(levelOf(ex) || 0)}" data-bind="goalCheck"></label>
+    <label class="field">By<input id="gBy" type="date" value="${by}" data-bind="goalCheck"></label>
+  </div>
+  <div id="gCheck">${g ? goalCheckHtml(ex, g.target, by) : ''}</div>
   <button class="btn primary block" data-action="saveGoal">Save goal</button>
   ${g ? `<button class="btn ghost block danger-text" data-action="removeGoal" data-id="${g.id}">Remove goal</button>` : ''}`;
 }
@@ -638,16 +988,21 @@ function daySheetHtml(t) {
   return `
   <h2>${dLong(t)}</h2>
   ${ss.map(s => `<button class="hist" style="margin-top:10px;background:var(--surface-2);box-shadow:none" data-action="openSession" data-id="${s.id}">
-    <span class="dot ${s.day}"></span><div><b>${DAY_LABEL[s.day]}</b><small>${fmt(sessionVolume(s))} ${UNIT} lifted</small></div>${ICON.chev}</button>`).join('')}
+    <span class="${dotCls(s.day)}"></span><div><b>${dayLabel(s.day)}</b><small>${fmt(sessionVolume(s))} ${UNIT} lifted</small></div>${ICON.chev}</button>`).join('')}
   <div class="detail">${xs.map(x => `<div class="line"><div><b>${x.type === 'rest' ? 'Rest day' : esc(x.kind)}</b>${x.mins ? `<small>${x.mins} min</small>` : ''}</div>
     <button class="btn small" data-action="removeExtra" data-id="${x.id}">Remove</button></div>`).join('')}</div>`;
 }
 
 /* ---------- program logic ---------- */
 
+// The day after your most recent session of this program, in rotation; the first day if you haven't done one yet.
 function nextDay() {
-  const last = state.sessions[state.sessions.length - 1];
-  return last ? DAYS[(DAYS.indexOf(last.day) + 1) % 3] : 'push';
+  const days = DAYS_NOW();
+  for (let i = state.sessions.length - 1; i >= 0; i--) {
+    const k = days.indexOf(state.sessions[i].day);
+    if (k >= 0) return days[(k + 1) % days.length];
+  }
+  return days[0];
 }
 
 function sessionsThisWeek() {
@@ -655,14 +1010,21 @@ function sessionsThisWeek() {
   return state.sessions.filter(s => new Date(s.date).getTime() >= ws);
 }
 
-// With 1 session per day per week every session is a test. With 2, the first one each week is.
+// The first time a day comes up in a week is its AMRAP test; a repeat that week is a volume day. Programs that run
+// each day once a week therefore test every session.
 function testDue(day) {
-  if (state.settings.perWeek === 1) return true;
   return !sessionsThisWeek().some(s => s.day === day && s.test);
 }
 
+// Days still to come this week after the one you're about to do, in rotation order (for the weekly set check).
+function upcomingDays(day) {
+  const days = DAYS_NOW(), left = Math.max(0, sessionsPerWeek() - sessionsThisWeek().length - 1);
+  const k = Math.max(0, days.indexOf(day));
+  return Array.from({ length: left }, (_, i) => days[(k + 1 + i) % days.length]);
+}
+
 const restFor = e => state.settings.rest === 'auto' ? (e.rest || 120) : Number(state.settings.rest) || 0;
-const inPlan = day => state.exercises.filter(e => e.day === day && e.inPlan);
+const inPlan = day => planList(day);
 
 // Rough session length in minutes: warm-up, ~3 s a rep plus set-up per set, and the rest after every set.
 function estimateRaw(exs, test = true) {
@@ -725,7 +1087,7 @@ function startWorkout(day, test, ids) {
   if (inDeload()) test = false;
   const exs = [...new Set(ids)].map(byId).filter(Boolean); // keeps the order given
   state.active = {
-    id: uid(), day, test, start: Date.now(), est: estimateRaw(exs, test) * (inDeload() ? 0.6 : 1),
+    id: uid(), day, program: state.settings.program, test, start: Date.now(), est: estimateRaw(exs, test) * (inDeload() ? 0.6 : 1),
     entries: exs.map(e => makeEntry(e, test)),
   };
   save();
@@ -781,7 +1143,7 @@ function finishWorkout() {
   }
 
   const session = {
-    id: a.id, date: now.toISOString(), start: a.start, est: a.est, day: a.day, test: a.test,
+    id: a.id, date: now.toISOString(), start: a.start, est: a.est, day: a.day, program: a.program || state.settings.program, test: a.test,
     ...(a.energy ? { energy: a.energy } : {}), ...(a.note ? { note: a.note } : {}),
     entries: a.entries.map(en => ({
       exId: en.exId, name: en.name, weight: en.weight, reps: en.reps, target: en.target, inc: en.inc, amrap: en.amrap, unit: en.unit, load: en.load, prog: en.prog,
@@ -800,9 +1162,11 @@ function finishWorkout() {
   const milestone = pendingMilestone();
   if (milestone) { state.celebrated = milestone[0]; save(); }
   const ws = weekStats();
-  const extended = !milestone && ws.thisWeek === STREAK_MIN && ws.streak > 1 ? ws.streak : 0;
-  openSheet(summaryHtml(session, milestone, extended));
-  if (milestone || session.prs.length) confetti();
+  const extended = !milestone && ws.thisWeek === streakMin() && ws.streak > 1 ? ws.streak : 0;
+  const fresh = newBadges();
+  markBadgesSeen();
+  openSheet(summaryHtml(session, milestone, extended, fresh));
+  if (milestone || session.prs.length || fresh.length) confetti();
 }
 
 function discardWorkout() {
@@ -818,16 +1182,20 @@ function discardWorkout() {
 function setTitle(t) { $('#title').textContent = t; }
 
 function render() {
-  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  // Settings opens from Profile, so the Profile tab stays lit there.
+  const lit = ui.tab === 'settings' ? 'profile' : ui.tab;
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === lit));
   $('.tabbar').hidden = !state.setupDone;
   const v = $('#view');
   applyTheme();
-  // The Today tab takes on the day's colour (blue push, orange pull, green legs).
-  document.body.dataset.day = state.setupDone && ui.tab === 'today' ? (state.active?.day || ui.day || nextDay()) : '';
+  // The app takes on the colour of the day you're on; screens without a day use the next workout's colour.
+  document.body.dataset.c = state.setupDone ? slot(state.active?.day || ui.day || nextDay()).c : '';
   if (!state.setupDone) v.innerHTML = state.seenIntro ? viewSetup() : viewIntro();
   else if (ui.tab === 'today') v.innerHTML = state.active ? viewActive() : viewToday();
   else if (ui.tab === 'progress') { v.innerHTML = viewProgress(); drawCharts(); }
   else if (ui.tab === 'history') v.innerHTML = viewHistory();
+  else if (ui.tab === 'profile') { v.innerHTML = viewProfile(); drawCharts(); }
+  else if (ui.tab === 'settings') v.innerHTML = viewSettings();
   else v.innerHTML = viewProgram();
   ui.pop = null; // the tick animation plays once, on the render right after the tap
   tickElapsed();
@@ -836,8 +1204,8 @@ function render() {
 
 // First-run walkthrough: [icon, title, text]
 const INTRO = [
-  ['<svg viewBox="0 0 24 24"><path d="M3 10v4M6.5 7v10M17.5 7v10M21 10v4M6.5 12h11"/></svg>', 'Push, pull, legs',
-    'Three kinds of training day in rotation. Before each one you tick the exercises you\'re doing, and the app remembers your choices.'],
+  ['<svg viewBox="0 0 24 24"><path d="M3 10v4M6.5 7v10M17.5 7v10M21 10v4M6.5 12h11"/></svg>', 'Pick a program',
+    'Push/pull/legs, upper/lower, full body, the Arnold split or a bro split. Zeed rotates through its days. Before each one you tick the exercises you\'re doing, and it remembers your choices.'],
   [ICON.up, 'Your last set decides the weight',
     'On test days the last set of each exercise is an AMRAP: as many reps as you can. Beat the target and the weight goes up next time, by more the further you beat it. Fall short and it holds or drops.'],
   [ICON.check, 'Tick as you go',
@@ -850,6 +1218,7 @@ function viewIntro() {
   setTitle('Welcome');
   const k = Math.min(ui.intro || 0, INTRO.length - 1), s = INTRO[k], last = k === INTRO.length - 1;
   return `
+  ${k === 0 ? `<div class="brand">${markSvg('mark big')}<b>Zeed</b><small><bdi lang="ar">زيد</bdi> · a little more every day</small></div>` : ''}
   <section class="card intro-slide">
     <span class="ic big">${s[0]}</span>
     <h2>${s[1]}</h2>
@@ -860,10 +1229,18 @@ function viewIntro() {
   ${last ? '' : '<button class="btn ghost block small" data-action="introDone">Skip</button>'}`;
 }
 
-// 'auto' follows the phone's light/dark setting; the others force a theme.
+// 'auto' follows the phone's light/dark setting; the others force a theme. 'black' was renamed Focus (Black is new).
+// The default looks take on the colour of the day you're on; Mono is black and white; Colour, Vivid and Soft are the
+// older colour themes.
+const THEMES = ['auto', 'light', 'dark', 'pure', 'focus', 'mono', 'color', 'vivid', 'soft'];
+const THEME_NAMES = { auto: 'System', light: 'Light', dark: 'Dark', pure: 'Black', focus: 'Focus', mono: 'Mono', color: 'Colour', vivid: 'Vivid', soft: 'Soft' };
+function themeNow() {
+  const t = state.settings.theme;
+  return t === 'black' ? 'focus' : THEMES.includes(t) ? t : 'auto';
+}
 function applyTheme() {
-  const t = state.settings.theme === 'black' ? 'focus' : state.settings.theme;
-  if (t && t !== 'auto') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const t = themeNow();
+  if (t !== 'auto') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
 }
 
 // A short burst of confetti in the open sheet, for records and streak milestones.
@@ -871,40 +1248,66 @@ function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box = document.createElement('div');
   box.className = 'confetti';
-  const cols = ['var(--push)', 'var(--pull)', 'var(--legs)', 'var(--warn)'];
+  const cols = ['var(--d1)', 'var(--d2)', 'var(--d3)', 'var(--warn)'];
   box.innerHTML = Array.from({ length: 28 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 4]};animation-delay:${Math.random() * 0.35}s;animation-duration:${1.1 + Math.random() * 0.9}s;transform:rotate(${Math.random() * 360}deg)"></i>`).join('');
   $('#sheet .panel').prepend(box);
   setTimeout(() => box.remove(), 2600);
 }
 
+// Weekly set-up of a program: "6 days a week · each muscle 2× a week", plus what the sessions setting means.
+function freqText(id, n) {
+  const f = muscleFreq(id, n), per = n / PROGRAMS[id].days.length;
+  return `${n} days a week · each muscle ${Number.isInteger(f) ? f : f.toFixed(1)}× a week${per > 1 ? ' · first of each day is the AMRAP test' : ''}`;
+}
+
+// Program cards, used in setup and in the Program tab.
+function programCards(current, action) {
+  return Object.entries(PROGRAMS).map(([id, p]) => `
+    <button class="prog-card ${id === current ? 'on' : ''}" data-action="${action}" data-p="${id}">
+      <span class="prog-days">${p.days.map(d => `<i class="${dotCls(d)}"></i>`).join('')}</span>
+      <b>${p.name}</b>
+      <small>${p.days.map(dayLabel).join(' · ')}</small>
+      <small class="muted">${p.sessions.join(' or ')} days a week</small>
+    </button>`).join('');
+}
+
+function sessionsSeg(action) {
+  const p = prog(), n = sessionsPerWeek();
+  return p.sessions.length > 1
+    ? `<div class="seg">${p.sessions.map(v => `<button data-action="${action}" data-n="${v}" class="${v === n ? 'on' : ''}">${v} days a week</button>`).join('')}</div>`
+    : '';
+}
+
 function viewSetup() {
   setTitle('Welcome');
-  const pw = state.settings.perWeek;
+  const p = prog(), id = state.settings.program, n = sessionsPerWeek();
   return `
   <section class="card intro">
-    <h2>Push, pull, legs. Add weight when you earn it.</h2>
+    <h2>Pick a program. Add weight when you earn it.</h2>
     <p>On test days the last set of every exercise is an <b>AMRAP</b> set: as many reps as you can with good form.
     Hit the rep target and that exercise moves up next time, and the more reps you beat it by, the bigger the jump. Land in your rep range and you stay. Fall below it and the weight drops.</p>
   </section>
+  <h3 class="month">Program</h3>
+  <div class="prog-grid">${programCards(id, 'setupProgram')}</div>
   <section class="card">
-    <h3>How often do you train each day?</h3>
-    <div class="seg">${[1, 2].map(n => `<button data-action="perWeek" data-n="${n}" class="${pw === n ? 'on' : ''}">${n === 1 ? '1× a week' : '2× a week'}</button>`).join('')}</div>
-    <p class="hint">${pw === 2
-      ? 'Six sessions a week. The first Push, Pull and Legs session each week is the AMRAP test; the second is a volume day at the same weights.'
-      : 'Three sessions a week. Every session is an AMRAP test.'}</p>
+    <h3>${p.name}</h3>
+    <p class="hint" style="margin-top:4px">${p.about}</p>
+    ${sessionsSeg('setupSessions') ? `<div style="margin-top:12px">${sessionsSeg('setupSessions')}</div>` : ''}
+    <p class="hint">${freqText(id, n)}.${muscleFreq(id, n) < 2 ? ' Training each muscle about twice a week tends to build more muscle than once a week, though total weekly sets matter most. The weekly set check helps you keep those up.' : ''}</p>
   </section>
-  ${DAYS.map(d => `
+  <h3 class="month">Starting weights</h3>
+  ${DAYS_NOW().map(d => `
   <section class="card">
-    <h3 class="dayh"><span class="dot ${d}"></span>${DAY_LABEL[d]} <small>${DAY_FOCUS[d]} · about ${estimateMin(inPlan(d))} min</small></h3>
+    <h3 class="dayh"><span class="${dotCls(d)}"></span>${slot(d).title} <small>${slot(d).focus} · about ${estimateMin(inPlan(d))} min</small></h3>
     ${inPlan(d).map(e => `
     <label class="setup-row">
-      <span><b>${esc(e.name)}</b><small>${e.sets} × ${e.reps} · move up at ${e.target} reps</small></span>
-      <span class="wt-in"><input type="number" inputmode="decimal" step="0.5" min="0" placeholder="0"
-        data-bind="setupW" data-id="${e.id}" value="${e.weight ?? ''}"><em>${unitLabel(e)}</em></span>
+      <span><b>${esc(e.name)}</b><small>${rx(e)} · move up at ${e.target} ${isBW(e) ? repUnit(e) : 'reps'}</small></span>
+      ${isBW(e) ? `<span class="muted pkw">${progOf(e) === 'time' ? 'Hold' : 'Bodyweight'}</span>` : `<span class="wt-in"><input type="number" inputmode="decimal" step="0.5" min="0" placeholder="0"
+        data-bind="setupW" data-id="${e.id}" value="${e.weight ?? ''}"><em>${unitLabel(e)}</em></span>`}
     </label>`).join('')}
   </section>`).join('')}
-  <p class="hint pad">Start with a weight you could do for two or three more reps than the set asks for.
-  Before each session you can swap in alternatives from the catalogue, like overhead triceps extensions, dumbbell flies, pull-ups or preacher curls. You'll be asked for their starting weight the first time you pick them.</p>
+  <p class="hint pad">Start with a weight you could do for two or three more reps than the set asks for. An exercise on more than one day shares one weight.
+  Before each session you can swap in other exercises from the library. You'll be asked for their starting weight the first time you pick them, and you can change program later in the Program tab.</p>
   <button class="btn primary block" data-action="finishSetup">Start training</button>`;
 }
 
@@ -915,16 +1318,15 @@ function viewToday() {
   const deload = inDeload();
   const test = !deload && (ui.test ?? testDue(day));
   const exs = inPlan(day);
-  const week = sessionsThisWeek().length, goal = 3 * state.settings.perWeek;
+  const week = sessionsThisWeek().length, goal = sessionsPerWeek();
   const last = state.sessions[state.sessions.length - 1];
   const mins = Math.max(5, Math.round(estimateMin(exs, test) * (deload ? 0.6 : 1) / 5) * 5);
-  const st = weekStats(), left = STREAK_MIN - st.thisWeek;
-  // Featured lift: the day's main lift (whichever version is in use), else the first exercise in the plan.
-  const main = state.exercises.find(e => e.day === day && e.kind === 'main');
-  const lift = [main?.hidden ? state.exercises.find(x => x.name === variantOf(main)?.name) : main, exs[0]].find(e => e && e.log.length);
+  const st = weekStats(), left = streakMin() - st.thisWeek;
+  // Featured lift: the day's recommended big lift (whichever version is in use), else the first exercise in the plan.
+  const lift = [...recFor(day), ...exs].find(e => e && e.log.length);
   const tg = topGoal();
   const mw = muscleWeek(weekStart(new Date()));
-  const ms = Object.values(DAY_MUSCLES).flat().map(m => ({ m, sets: mw[m].sets }));
+  const ms = programMuscles().map(m => ({ m, sets: mw[m].sets }));
   const xw = extrasThisWeek(), cardioMin = xw.reduce((t, x) => t + (x.mins || 0), 0), restDays = xw.filter(x => x.type === 'rest').length;
   const weeks = Math.round((Date.now() - Math.max(state.lastDeload || 0, new Date(state.sessions[0]?.date || Date.now()).getTime())) / (7 * DAY_MS));
   const banners = [
@@ -946,12 +1348,12 @@ function viewToday() {
   ].filter(Boolean).join('');
   return `
   ${banners}
-  <div class="seg days">${DAYS.map(d => `<button data-action="pickDay" data-day="${d}" class="${d === day ? 'on' : ''}">
-    <span class="dot ${d}"></span>${DAY_LABEL[d]}${d === nd ? ' <small>next</small>' : ''}</button>`).join('')}</div>
+  <div class="seg days ${DAYS_NOW().length > 3 ? 'many' : ''}">${DAYS_NOW().map(d => `<button data-action="pickDay" data-day="${d}" class="${d === day ? 'on' : ''}" style="${dayVars(d)}">
+    <span class="${dotCls(d)}"></span>${dayLabel(d)}${d === nd ? ' <small>next</small>' : ''}</button>`).join('')}</div>
   <div class="home">
     <section class="hero">
       <div class="row between">
-        <div><h2>${DAY_LABEL[day]} day</h2><p>${exs.length} exercise${exs.length === 1 ? '' : 's'} · about ${mins} min${last ? ` · last workout ${relDays(last.date).toLowerCase()}` : ''}</p></div>
+        <div><h2>${slot(day).title}</h2><p>${exs.length} exercise${exs.length === 1 ? '' : 's'} · about ${mins} min${last ? ` · last workout ${relDays(last.date).toLowerCase()}` : ''}</p></div>
         ${deload ? '<span class="pill static">Deload</span>'
           : `<button class="pill" data-action="toggleTest" aria-pressed="${test}">${test ? 'AMRAP test' : 'Volume day'}</button>`}
       </div>
@@ -1004,7 +1406,7 @@ function sparkline(ex) {
 
 function viewActive() {
   const a = state.active;
-  setTitle(DAY_LABEL[a.day]);
+  setTitle(slot(a.day).title);
   const all = a.entries.flatMap(en => en.sets);
   return `
   <div class="active-head">
@@ -1046,7 +1448,7 @@ function swapOptions(en) {
     if (!mm) return null;
     const both = (a, b) => a.filter(m => b.includes(m)).length;
     const score = 3 * both(mine.p, mm.p) + both(mine.p, mm.s) + both(mine.s, mm.p);
-    return both(mine.p, mm.p) ? { e, score: score + (e.day === state.active.day ? 0.5 : 0) } : null;
+    return both(mine.p, mm.p) ? { e, score: score + (fitsSlot(e, state.active.day) ? 0.5 : 0) } : null;
   }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 8).map(x => x.e);
 }
 
@@ -1056,7 +1458,7 @@ function swapHtml(i) {
   <h2>Swap ${esc(en.name)}</h2>
   <p class="sub">Machine taken? These work the same muscles. Swapped for today only; your plan stays the same.</p>
   ${opts.length ? opts.map(e => `
-    <div class="add-row"><span><b>${esc(e.name)}</b><small>${rx(e)}${!needsStart(e) && !isBW(e) ? ` · ${wt(e, e.weight)}` : ''} · ${DAY_LABEL[e.day]}</small></span>
+    <div class="add-row"><span><b>${esc(e.name)}</b><small>${rx(e)}${!needsStart(e) && !isBW(e) ? ` · ${wt(e, e.weight)}` : ''} · ${regionOf(e)}</small></span>
     ${needsStart(e) ? `<span class="wt-in"><input type="number" inputmode="decimal" step="0.5" min="0" placeholder="${unitOf(e)}" data-bind="pickW" data-id="${e.id}" aria-label="Starting weight"></span>` : ''}
     <button class="btn small" data-action="swapEntry" data-e="${i}" data-id="${e.id}">Swap</button></div>`).join('')
     : '<p class="empty">No close matches in the catalogue.</p>'}`;
@@ -1069,29 +1471,35 @@ function lastDone(id) {
   return null;
 }
 
+// Pre-session picker: your plan (ticked), then exercises that suit this day, then the rest of the library folded away.
 function pickerHtml(day, test) {
-  const all = state.exercises.filter(e => e.day === day && !e.hidden);
-  const plan = all.filter(e => e.inPlan), others = all.filter(e => !e.inPlan);
-  const group = (label, list) => list.length ? `<h3 class="pick-h">${label}</h3>${list.map(pickRow).join('')}` : '';
+  const plan = planList(day), inPlanSet = new Set(plan.map(e => e.id));
+  const rest = state.exercises.filter(e => !e.hidden && !inPlanSet.has(e.id));
+  const fits = rest.filter(e => fitsSlot(e, day)), others = rest.filter(e => !fitsSlot(e, day));
+  const row = e => pickRow(e, day, inPlanSet.has(e.id));
+  const group = (label, list) => list.length ? `<h3 class="pick-h">${label}</h3>${list.map(row).join('')}` : '';
   return `
-  <h2><span class="dot ${day}"></span> ${DAY_LABEL[day]}</h2>
+  <h2><span class="${dotCls(day)}"></span> ${slot(day).title}</h2>
   <p class="sub">${test ? 'AMRAP test' : 'Volume day'} · tick what you're doing today. Your picks are remembered for next time.</p>
   <div class="picklist">
     ${group('Your plan', plan)}
-    ${group('Compound lifts', others.filter(e => e.kind !== 'iso'))}
-    ${group('Isolation', others.filter(e => e.kind === 'iso'))}
+    ${group(`More for ${dayLabel(day)} · compound`, fits.filter(e => e.kind !== 'iso'))}
+    ${group(`More for ${dayLabel(day)} · isolation`, fits.filter(e => e.kind === 'iso'))}
+    ${others.length ? `<details class="more pick-more"><summary>Everything else (${others.length})</summary>
+      ${REGIONS.map(r => group(r, others.filter(e => regionOf(e) === r))).join('')}</details>` : ''}
   </div>
   <p class="hint" id="pickNote"></p>
   <button class="btn primary block" data-action="startPicked" data-day="${day}" id="pickGo">Start</button>`;
 }
 
-function pickRow(e) {
+function pickRow(e, day, ticked) {
   const last = lastDone(e.id);
+  const rec = slot(day).rec.some(n => n === e.name || n === variantOf(e)?.name);
   return `
     <label class="pick-row">
-      <input type="checkbox" data-bind="pickToggle" data-id="${e.id}" ${e.inPlan ? 'checked' : ''}>
+      <input type="checkbox" data-bind="pickToggle" data-id="${e.id}" ${ticked ? 'checked' : ''}>
       ${muscleThumb(e.id, e.name) || '<span></span>'}
-      <span class="pk"><b>${esc(e.name)}${e.kind === 'main' ? ' <span class="tag good">Recommended</span>' : ''}</b>
+      <span class="pk"><b>${esc(e.name)}${rec ? ' <span class="tag good">Recommended</span>' : ''}</b>
         <small>${rx(e)}, up from ${e.target}${isBW(e) ? ` ${repUnit(e)}` : ''} · rest ${restFor(e) ? mmss(restFor(e)) : 'off'}${e.alt ? ` · alt. to ${esc(e.alt)}` : ''}${last ? ` · last ${dShort(last)}` : ''}</small>
         ${variantToggle(e, 'pick')}</span>
       ${isBW(e)
@@ -1115,40 +1523,39 @@ function updatePicker() {
   const go = $('#pickGo');
   go.disabled = !ids.length;
   go.textContent = ids.length ? `Start ${ids.length} exercise${ids.length > 1 ? 's' : ''} · about ${estimateMin(exs, test)} min` : 'Pick at least one exercise';
-  // A main lift counts as picked if its other version (e.g. dumbbell bench for barbell bench) is.
-  const shown = e => (e.hidden ? state.exercises.find(x => x.name === variantOf(e)?.name) || e : e);
-  const missing = state.exercises.filter(e => e.day === day && e.kind === 'main').map(shown).filter(e => !ids.includes(e.id));
+  // The day's big lifts (as the version in use) that aren't picked.
+  const missing = recFor(day).filter(e => !ids.includes(e.id));
   $('#pickNote').innerHTML = (missing.length
-    ? `<b>${missing.map(e => esc(e.name)).join(', ')}</b> is recommended. Squats, deadlifts and flat bench are the big multi-joint lifts that drive most strength gains, so keep it in if you can.`
+    ? `<b>${missing.map(e => esc(e.name)).join(', ')}</b> ${missing.length > 1 ? 'are' : 'is'} recommended for this day. Squats, deadlifts and the big presses are the multi-joint lifts that drive most strength gains, so keep ${missing.length > 1 ? 'them' : 'it'} in if you can.`
     : '') + volumeNudgeHtml(day, ids);
   document.querySelectorAll('.pick-row').forEach(r => r.classList.toggle('on', $('input[type=checkbox]', r).checked));
 }
 
-// The muscles each day is responsible for, for the weekly set check.
-const DAY_MUSCLES = {
-  push: ['chest', 'frontDelts', 'sideDelts', 'triceps'],
-  pull: ['lats', 'upperBack', 'rearDelts', 'biceps'],
-  legs: ['quads', 'hamstrings', 'glutes', 'calves'],
-};
+// Sets per muscle from a list of exercises (main muscles count a full set, helping muscles half).
+function setsFrom(exs, out = {}) {
+  exs.forEach(e => {
+    const mm = e && musclesOf(e.id, e.name);
+    if (!mm) return;
+    const n = inDeload() ? Math.ceil(e.sets / 2) : e.sets;
+    mm.p.forEach(m => { out[m] = (out[m] || 0) + n; });
+    mm.s.forEach(m => { out[m] = (out[m] || 0) + n / 2; });
+  });
+  return out;
+}
 
-/* Weekly volume nudge: sets already done this week plus today's picks, repeated for the sessions of this day still
- * to come this week. Muscles heading for under 10 sets (the low end of the 10–20 range) get a suggestion. */
+/* Weekly volume nudge: sets already done this week, plus today's picks, plus the plans of the days still to come this
+ * week in rotation. Muscles this day is responsible for that are heading under 10 sets (the low end of the 10–20
+ * range) get flagged with an exercise to add. */
 function volumeNudgeHtml(day, ids) {
   if (inDeload()) return '';
   const done = muscleWeek(weekStart(new Date()));
-  const doneDay = sessionsThisWeek().filter(s => s.day === day).length;
-  const remaining = Math.max(1, state.settings.perWeek - doneDay);
-  const planned = {};
-  ids.map(byId).forEach(e => {
-    const mm = musclesOf(e.id, e.name);
-    if (!mm) return;
-    mm.p.forEach(m => { planned[m] = (planned[m] || 0) + e.sets; });
-    mm.s.forEach(m => { planned[m] = (planned[m] || 0) + e.sets / 2; });
-  });
-  const low = DAY_MUSCLES[day].map(m => ({ m, end: done[m].sets + (planned[m] || 0) * remaining })).filter(x => x.end < 10);
+  const projected = setsFrom(ids.map(byId));
+  upcomingDays(day).forEach(d => setsFrom(planList(d), projected));
+  const low = slot(day).muscles.map(m => ({ m, end: done[m].sets + (projected[m] || 0) })).filter(x => x.end < 10);
   if (!low.length) return '';
   const rows = low.map(({ m, end }) => {
-    const add = state.exercises.find(e => e.day === day && !e.hidden && !ids.includes(e.id) && musclesOf(e.id, e.name)?.p.includes(m));
+    const pool = state.exercises.filter(e => !e.hidden && !ids.includes(e.id) && musclesOf(e.id, e.name)?.p.includes(m));
+    const add = pool.find(e => !needsStart(e)) || pool[0];
     return `<span class="nudge"><b>${MUSCLES[m]}</b> ~${fmt(Math.round(end))} sets${add ? ` <button data-action="nudgeAdd" data-id="${add.id}">+ ${esc(add.name)}</button>` : ''}</span>`;
   }).join('');
   return `<span class="nudges"><span>Heading for under 10 sets this week:</span>${rows}</span>`;
@@ -1263,19 +1670,32 @@ function entryMenuHtml(i) {
   <button class="btn primary block" data-action="saveNote" data-id="${ex.id}">Save note</button>` : ''}`;
 }
 
+// A row of the library with an Add button (and a starting-weight box the first time), for sheets that add exercises.
+function addRow(e, action, extra = '') {
+  return `
+      <div class="add-row"><span><b>${esc(e.name)}</b><small>${rx(e)}${!needsStart(e) && !isBW(e) ? ` · ${wt(e, e.weight)}` : ''}</small></span>
+      ${needsStart(e) ? `<span class="wt-in"><input type="number" inputmode="decimal" step="0.5" min="0" placeholder="${unitOf(e)}" data-bind="pickW" data-id="${e.id}" aria-label="Starting weight"></span>` : ''}
+      <button class="btn small" data-action="${action}" data-id="${e.id}" ${extra}>Add</button></div>`;
+}
+
+// The library for an "add exercise" sheet: what suits the day first, then everything else by body region.
+function librarySheet(day, exclude, action, extra = '') {
+  const list = state.exercises.filter(e => !e.hidden && !exclude.has(e.id));
+  const fits = list.filter(e => fitsSlot(e, day));
+  return `
+  ${fits.length ? `<h3 class="pick-h">Good for ${dayLabel(day)}</h3>${fits.map(e => addRow(e, action, extra)).join('')}` : ''}
+  ${REGIONS.map(r => {
+    const xs = list.filter(e => !fits.includes(e) && regionOf(e) === r);
+    return xs.length ? `<h3 class="pick-h">${r}</h3>${xs.map(e => addRow(e, action, extra)).join('')}` : '';
+  }).join('')}`;
+}
+
 function addToWorkoutHtml() {
-  const a = state.active, inSession = new Set(a.entries.map(en => en.exId));
-  const order = [a.day, ...DAYS.filter(d => d !== a.day)];
+  const a = state.active;
   return `
   <h2>Add exercise</h2>
   <p class="sub">Added for this workout only.</p>
-  ${order.map(d => {
-    const list = state.exercises.filter(e => e.day === d && !e.hidden && !inSession.has(e.id));
-    return list.length ? `<h3 class="pick-h">${DAY_LABEL[d]}</h3>${list.map(e => `
-      <div class="add-row"><span><b>${esc(e.name)}</b><small>${rx(e)}${!needsStart(e) && !isBW(e) ? ` · ${wt(e, e.weight)}` : ''}</small></span>
-      ${needsStart(e) ? `<span class="wt-in"><input type="number" inputmode="decimal" step="0.5" min="0" placeholder="${unitOf(e)}" data-bind="pickW" data-id="${e.id}" aria-label="Starting weight"></span>` : ''}
-      <button class="btn small" data-action="addEntry" data-id="${e.id}">Add</button></div>`).join('')}` : '';
-  }).join('')}`;
+  ${librarySheet(a.day, new Set(a.entries.map(en => en.exId)), 'addEntry')}`;
 }
 
 function outcomeLi(o) {
@@ -1293,14 +1713,16 @@ function outcomeLi(o) {
   return `<li><span class="ic ${rows[0]}">${rows[1]}</span><div><b>${esc(o.name)}</b><small>${rows[2]}</small></div>${rows[3]}</li>`;
 }
 
-function summaryHtml(s, milestone, extended) {
+function summaryHtml(s, milestone, extended, fresh = []) {
   const mins = Math.max(1, Math.round((new Date(s.date) - s.start) / 60000));
   const ups = s.outcomes.filter(o => o.status === 'up').length;
   return `
-  <h2>${DAY_LABEL[s.day]} done</h2>
+  <h2>${slot(s.day).title} done</h2>
   <p class="sub">${dLong(s.date)} · ${mins} min · ${fmt(sessionVolume(s))} ${UNIT} lifted</p>
   ${milestone ? celebrateHtml(milestone) : ''}
-  ${extended ? `<p class="streak-note">That's ${STREAK_MIN} workouts this week. Your streak is now <b>${extended} weeks</b>.</p>` : ''}
+  ${newBadgesHtml(fresh)}
+  ${extended ? `<p class="streak-note">That's ${streakMin()} workouts this week. Your streak is now <b>${extended} weeks</b>.</p>` : ''}
+  ${shareCta(s)}
   ${prsHtml(s)}
   ${s.test
     ? `<p class="hint">${ups ? `${ups} exercise${ups > 1 ? 's' : ''} moving up next time.` : 'No increases this time. Same weights, beat the reps.'}</p>
@@ -1308,7 +1730,6 @@ function summaryHtml(s, milestone, extended) {
     : '<p class="hint">Volume day logged. Weights unchanged.</p>'}
   ${s.energy || s.note ? `<p class="hint">${s.energy ? `Energy: <b>${ENERGY[s.energy - 1]}</b>` : ''}${s.energy && s.note ? ' · ' : ''}${s.note ? esc(s.note) : ''}</p>` : ''}
   <button class="btn primary block" data-action="closeSheet">Done</button>
-  <button class="btn block small" data-action="shareWorkout" data-id="${s.id}">Summary picture</button>
   ${undoSnap ? '<button class="btn ghost block small" data-action="undo">Undo finish (back to the workout)</button>' : ''}`;
 }
 
@@ -1330,17 +1751,17 @@ function viewHistory() {
     month = m;
     const ups = s.outcomes.filter(o => o.status === 'up').length;
     return `${head}<button class="hist" data-action="openSession" data-id="${s.id}">
-      <span class="dot ${s.day}"></span>
-      <div><b>${DAY_LABEL[s.day]} ${s.test ? '<span class="tag">AMRAP</span>' : ''}</b>
+      <span class="${dotCls(s.day)}"></span>
+      <div><b>${dayLabel(s.day)} ${s.test ? '<span class="tag">AMRAP</span>' : ''}</b>
       <small>${dLong(s.date)} · ${fmt(sessionVolume(s))} ${UNIT}${ups ? ` · ${ups} up` : ''}${s.energy ? ` · ${ENERGY[s.energy - 1]}` : ''}</small></div>${ICON.chev}</button>`;
   }).join('');
 }
 
-// Streak = weeks in a row with at least STREAK_MIN workouts, counting this week once it gets there.
-// `goal` is still every planned session (3 or 6), shown as this week's target.
-const STREAK_MIN = 3;
+// Streak = weeks in a row with at least 3 workouts (or every session, for a program planned at fewer than 3 a week),
+// counting this week once it gets there. `goal` is the program's planned sessions, shown as this week's target.
+const streakMin = () => Math.min(3, sessionsPerWeek());
 function weekStats() {
-  const goal = 3 * state.settings.perWeek, counts = new Map();
+  const goal = sessionsPerWeek(), counts = new Map(), STREAK_MIN = streakMin();
   if (!state.sessions.length) return { goal, thisWeek: 0, streak: 0, avg: null };
   state.sessions.forEach(s => { const k = weekStart(s.date).getTime(); counts.set(k, (counts.get(k) || 0) + 1); });
   const ws = weekStart(new Date()), thisWeek = counts.get(ws.getTime()) || 0;
@@ -1361,16 +1782,16 @@ function weekStats() {
 
 // Streak milestones and their messages. Past a year, every 13 weeks (a quarter) gets one.
 const MILESTONES = [
-  [2, 'Two weeks in a row', 'Two straight weeks with 3+ workouts. That\'s how a habit starts.'],
+  [2, 'Two weeks in a row', 'Two straight weeks with {n}+ workouts. That\'s how a habit starts.'],
   [4, 'A whole month!', 'You\'ve been on a streak for an entire month. Good job, keep it rolling.'],
-  [8, 'Two months strong', 'Eight weeks in a row with 3+ workouts. This is where real progress shows up.'],
+  [8, 'Two months strong', 'Eight weeks in a row with {n}+ workouts. This is where real progress shows up.'],
   [12, 'Three months straight', 'Twelve weeks of showing up. Most people never get this far. Great work.'],
   [26, 'Half a year!', 'Six months of consistent training. That\'s a lifestyle now, not a phase.'],
   [52, 'A full year!', 'Fifty-two weeks in a row. An incredible year of training. Be proud of this one.'],
 ];
 function milestoneFor(weeks) {
   return MILESTONES.find(([w]) => w === weeks)
-    || (weeks > 52 && weeks % 13 === 0 ? [weeks, `${weeks} weeks straight`, `${Math.round(weeks / 52 * 10) / 10} years of 3+ workouts every week. Outstanding consistency.`] : null);
+    || (weeks > 52 && weeks % 13 === 0 ? [weeks, `${weeks} weeks straight`, `${Math.round(weeks / 52 * 10) / 10} years of {n}+ workouts every week. Outstanding consistency.`] : null);
 }
 
 // The milestone you've just reached and haven't been congratulated on yet. A broken streak starts the count again.
@@ -1383,7 +1804,7 @@ function pendingMilestone() {
 }
 
 function celebrateHtml(m) {
-  return `<div class="celebrate"><span class="ic gold">${ICON.trophy}</span><div><b>${m[1]}</b><small>${m[2]}</small></div></div>`;
+  return `<div class="celebrate"><span class="ic gold">${ICON.trophy}</span><div><b>${m[1]}</b><small>${m[2].replace('{n}', streakMin())}</small></div></div>`;
 }
 
 function calendarHtml(off) {
@@ -1396,7 +1817,7 @@ function calendarHtml(off) {
     const d = k + 1, ss = byDate[d] || [];
     const xs = state.extras.filter(x => sameDay(x.d, new Date(y, m, d)));
     return ss.length || xs.length
-      ? `<button class="cal-d ${ss.length ? 'has' : 'soft'} ${isToday(d) ? 'today' : ''}" data-action="openDay" data-t="${new Date(y, m, d, 12).getTime()}" aria-label="${d}: ${[...ss.map(s => DAY_LABEL[s.day]), ...xs.map(x => (x.type === 'rest' ? 'Rest day' : x.kind))].join(', ')}">${d}<span class="cal-dots">${ss.map(s => `<i class="dot ${s.day}"></i>`).join('')}${xs.map(x => `<i class="dot ${x.type}"></i>`).join('')}</span></button>`
+      ? `<button class="cal-d ${ss.length ? 'has' : 'soft'} ${isToday(d) ? 'today' : ''}" data-action="openDay" data-t="${new Date(y, m, d, 12).getTime()}" aria-label="${d}: ${[...ss.map(s => dayLabel(s.day)), ...xs.map(x => (x.type === 'rest' ? 'Rest day' : x.kind))].join(', ')}">${d}<span class="cal-dots">${ss.map(s => `<i class="${dotCls(s.day)}"></i>`).join('')}${xs.map(x => `<i class="dot ${x.type}"></i>`).join('')}</span></button>`
       : `<span class="cal-d ${isToday(d) ? 'today' : ''}">${d}</span>`;
   })].join('');
   const st = weekStats();
@@ -1407,7 +1828,7 @@ function calendarHtml(off) {
     <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span class="cal-h">${d}</span>`).join('')}${cells}</div>
     <div class="stats3 cal-stats">
       <div><b>${st.thisWeek}/${st.goal}</b><small>this week</small></div>
-      <div><b>${st.streak}</b><small>week streak (${STREAK_MIN}+ a week)</small></div>
+      <div><b>${st.streak}</b><small>week streak (${streakMin()}+ a week)</small></div>
       <div><b>${st.avg == null ? '–' : fmt(Math.round(st.avg * 10) / 10)}</b><small>per week, last 8</small></div>
     </div>
     <div class="legend"><span><i class="dot cardio"></i>Cardio</span><span><i class="dot rest"></i>Rest day</span></div>
@@ -1423,7 +1844,8 @@ function monthSummaryHtml(off) {
   const title = from.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   if (!ss.length) return `<h2>${title}</h2><p class="empty">No workouts this month.</p>`;
   const weeks = Math.max(1, ((Math.min(to, now) - from) / DAY_MS) / 7);
-  const byDay = DAYS.map(d => `${ss.filter(s => s.day === d).length} ${DAY_LABEL[d]}`).join(' · ');
+  // Sessions per day, in the order they first appear (works across programs if you switched mid-month).
+  const byDay = [...new Set(ss.map(s => s.day))].map(d => `${ss.filter(s => s.day === d).length} ${dayLabel(d)}`).join(' · ');
   const vol = ss.reduce((t, s) => t + sessionVolume(s), 0);
   const mins = ss.filter(s => s.start).map(s => (new Date(s.date) - s.start) / 60000).filter(m => m > 1 && m < 300);
   const gains = state.exercises.map(e => {
@@ -1443,7 +1865,7 @@ function monthSummaryHtml(off) {
     sets.forEach(x => { if (mm.p.includes(x.m)) x.perWeek += n / weeks; else if (mm.s.includes(x.m)) x.perWeek += n / 2 / weeks; });
   }));
   const trained = sets.filter(x => x.perWeek > 0).sort((a, b) => b.perWeek - a.perWeek);
-  const under = sets.filter(x => Object.values(DAY_MUSCLES).flat().includes(x.m) && x.perWeek < 10).sort((a, b) => a.perWeek - b.perWeek);
+  const under = sets.filter(x => programMuscles().includes(x.m) && x.perWeek < 10).sort((a, b) => a.perWeek - b.perWeek);
   const en = ss.filter(s => s.energy);
   const avgE = en.length ? en.reduce((t, s) => t + s.energy, 0) / en.length : null;
   return `
@@ -1453,7 +1875,7 @@ function monthSummaryHtml(off) {
     <div class="tile"><small>Workouts</small><b>${ss.length}</b></div>
     <div class="tile"><small>Per week</small><b>${fmt(Math.round(ss.length / weeks * 10) / 10)}</b></div>
     <div class="tile"><small>Weight increases</small><b>${ups}</b></div>
-    <div class="tile"><small>Lifted</small><b>${vol >= 10000 ? `${fmt(r2(vol / 1000))}t` : `${fmt(vol)} kg`}</b></div>
+    <div class="tile"><small>Lifted</small><b>${bigKg(vol)}</b></div>
   </div>
   <p class="hint">${byDay}${mins.length ? ` · about ${Math.round(mins.reduce((a, b) => a + b, 0) / mins.length)} min a session` : ''}</p>
   ${(() => {
@@ -1471,8 +1893,9 @@ function monthSummaryHtml(off) {
 
 function sessionDetailHtml(s) {
   return `
-  <h2><span class="dot ${s.day}"></span> ${DAY_LABEL[s.day]}</h2>
+  <h2><span class="${dotCls(s.day)}"></span> ${slot(s.day).title}</h2>
   <p class="sub">${dLong(s.date)} · ${s.test ? 'AMRAP test' : 'Volume day'} · ${fmt(sessionVolume(s))} ${UNIT}</p>
+  ${shareCta(s)}
   <div class="detail">${s.entries.map(en => `
     <div class="line"><div><b>${esc(en.name)}</b><small>${en.sets.filter(x => x.done).map(x => x.reps).join(' · ') || 'not done'}${isBW(unitSrc(en)) ? ` ${repUnit(unitSrc(en))}` : ''}${en.amrap ? ' (last set AMRAP)' : ''}</small></div>
     <span>${isBW(unitSrc(en)) ? 'Bodyweight' : wt(unitSrc(en), en.weight)}</span></div>`).join('')}
@@ -1480,14 +1903,13 @@ function sessionDetailHtml(s) {
   ${s.energy || s.note ? `<p class="hint">${s.energy ? `Energy: <b>${ENERGY[s.energy - 1]}</b>` : ''}${s.energy && s.note ? ' · ' : ''}${s.note ? esc(s.note) : ''}</p>` : ''}
   ${prsHtml(s)}
   ${s.outcomes.length ? `<ul class="outcomes">${s.outcomes.map(outcomeLi).join('')}</ul>` : ''}
-  <button class="btn block" data-action="shareWorkout" data-id="${s.id}">Summary picture</button>
   <button class="btn block" data-action="editSession" data-id="${s.id}">Edit workout</button>
   <button class="btn ghost block danger-text" data-action="deleteSession" data-id="${s.id}">Delete workout</button>`;
 }
 
 function editSessionHtml(s) {
   return `
-  <h2>Edit ${DAY_LABEL[s.day]}</h2>
+  <h2>Edit workout</h2>
   <p class="sub">${dLong(s.date)} · leave a set blank if you didn't do it</p>
   ${s.entries.map((en, i) => `
     <div class="edit-en">
@@ -1507,15 +1929,19 @@ function editSessionHtml(s) {
 // Applies edits to a finished workout. If it's still the latest workout for an exercise, its weight change is redone
 // from the corrected AMRAP; if later workouts already built on it, only the log is corrected.
 function saveSession(s) {
+  for (const inp of document.querySelectorAll('[data-es][data-k="w"]')) {
+    const en = s.entries[inp.dataset.es], msg = jumpWarning(unitSrc(en), en.weight, nonNeg(inp.value));
+    if (msg && !confirm(`${en.name}: ${msg}`)) return false;
+  }
   s.energy = Number($('#fEnergy')?.value) || undefined;
   s.note = $('#fSessNote')?.value.trim() || undefined;
   document.querySelectorAll('[data-es]').forEach(inp => {
     const en = s.entries[inp.dataset.es];
-    if (inp.dataset.k === 'w') en.weight = Number(inp.value) || 0;
+    if (inp.dataset.k === 'w') en.weight = nonNeg(inp.value);
     else {
       const st = en.sets[inp.dataset.s];
       st.done = inp.value !== '';
-      st.reps = Number(inp.value) || 0;
+      st.reps = nonNeg(inp.value);
     }
   });
   const t = new Date(s.date).getTime();
@@ -1544,57 +1970,76 @@ function saveSession(s) {
   toast(frozen ? 'Saved. Later workouts already set the current weights, so those stay as they are.' : 'Workout updated');
 }
 
+// One line describing an exercise's numbers, for lists.
+const exLine = e => `${isBW(e) ? (progOf(e) === 'time' ? 'Hold' : 'Bodyweight') : e.weight == null ? 'No weight yet' : wt(e, e.weight)} · ${rx(e)} · ${e.amrap ? `up from ${e.target} ${repUnit(e)}` : 'no AMRAP'}`;
+
 function viewProgram() {
   setTitle('Program');
-  const d = ui.progDay;
-  const exs = state.exercises.filter(e => e.day === d && !e.hidden);
-  const st = state.settings;
-  const opt = (vals, cur, label) => vals.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label(v)}</option>`).join('');
+  const p = prog(), id = state.settings.program;
+  const d = DAYS_NOW().includes(ui.progDay) ? ui.progDay : DAYS_NOW()[0];
+  const plan = planList(d);
+  const lib = state.exercises.filter(e => !e.hidden);
   return `
-  <div class="seg">${DAYS.map(x => `<button data-action="progDay" data-day="${x}" class="${x === d ? 'on' : ''}"><span class="dot ${x}"></span>${DAY_LABEL[x]}</button>`).join('')}</div>
   <section class="card">
-    <ul class="exlist">${exs.map((e, i) => `<li>
-      <button class="open" data-action="editEx" data-id="${e.id}"><b>${esc(e.name)}${e.inPlan ? ' <span class="tag">In plan</span>' : ''}</b>
-        <small>${isBW(e) ? (progOf(e) === 'time' ? 'Hold' : 'Bodyweight') : e.weight == null ? 'No weight yet' : wt(e, e.weight)} · ${rx(e)} · ${e.amrap ? `up from ${e.target} ${repUnit(e)}` : 'no AMRAP'} · rest ${mmss(e.rest || 120)}${variantOf(e) ? ` · ${variantOf(e).labels[variantOf(e).side].toLowerCase()} version` : ''}</small></button>
-      <button class="mv" data-action="move" data-id="${e.id}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">${ICON.mvUp}</button>
-      <button class="mv" data-action="move" data-id="${e.id}" data-dir="1" ${i === exs.length - 1 ? 'disabled' : ''} aria-label="Move down">${ICON.mvDown}</button>
-    </li>`).join('') || '<li><p class="empty">No exercises on this day.</p></li>'}</ul>
-    <button class="btn block small" data-action="addEx">+ Add exercise</button>
+    <div class="row between"><div><small class="muted">Your program</small><h2 style="margin-top:2px">${p.name}</h2></div>
+      <span class="prog-days big">${p.days.map(x => `<i class="${dotCls(x)}"></i>`).join('')}</span></div>
+    <p class="hint">${freqText(id, sessionsPerWeek())}.</p>
+    ${sessionsSeg('sessions') ? `<div style="margin-top:12px">${sessionsSeg('sessions')}</div>` : ''}
+    <details class="more"><summary>Change program</summary>
+      <p class="hint">Your weights, history and records all carry over. Each program keeps its own plans, so switching back later picks up where you left off.</p>
+      <div class="prog-grid" style="margin-top:12px">${programCards(id, 'programSheet')}</div>
+    </details>
   </section>
 
+  <h3 class="month">Plans</h3>
+  <div class="seg days ${DAYS_NOW().length > 3 ? 'many' : ''}">${DAYS_NOW().map(x => `<button data-action="progDay" data-day="${x}" class="${x === d ? 'on' : ''}" style="${dayVars(x)}"><span class="${dotCls(x)}"></span>${dayLabel(x)}</button>`).join('')}</div>
   <section class="card">
-    <h3>Settings</h3>
-    <div class="setting"><span><b>Sessions per week</b><small>Per day: ${st.perWeek === 2 ? 'first is the test, second is volume' : 'every session is a test'}</small></span>
-      <div class="seg">${[1, 2].map(n => `<button data-action="perWeek" data-n="${n}" class="${st.perWeek === n ? 'on' : ''}">${n}×</button>`).join('')}</div></div>
-    <div class="setting"><span><b>Progression</b><small>How the AMRAP set changes the weight · <a href="#" data-action="howProgress">How it works</a></small></span>
-      <select class="pick" data-bind="progression">${opt(['scaled', 'fixed'], st.progression, v => v === 'scaled' ? 'Scaled by reps' : 'Fixed step')}</select></div>
-    <div class="setting"><span><b>Rest timer</b><small>Starts when you tick a set. Auto is 3 min for main lifts, 2–2.5 for other compounds, 1.5 for isolation.</small></span>
-      <select class="pick" data-bind="rest">${opt(['auto', 0, 90, 120, 150, 180], st.rest, v => v === 'auto' ? 'Auto' : v ? mmss(v) : 'Off')}</select></div>
-    <div class="setting"><span><b>Appearance</b><small>System follows your phone. Focus is true black and minimal, Vivid is bold with more colour, Soft is light and rounded.</small></span>
-      <select class="pick" data-bind="theme">${opt(['auto', 'light', 'dark', 'focus', 'vivid', 'soft'], st.theme === 'black' ? 'focus' : st.theme || 'auto', v => ({ auto: 'System', light: 'Light', dark: 'Dark', focus: 'Focus', vivid: 'Vivid', soft: 'Soft' }[v]))}</select></div>
-    <div class="setting"><span><b>Barbell weight</b><small>For the plate calculator (kg lifts). Pound lifts use a 45 lb bar.</small></span>
-      <select class="pick" data-bind="bar">${opt([20, 15, 10], st.bar ?? 20, v => `${v} kg`)}</select></div>
-    <div class="setting"><span><b>Keep screen on</b><small>During workouts, so the rest timer and beep keep working. iPhone web apps pause when the phone locks.</small></span>
-      <select class="pick" data-bind="awake">${opt(['on', 'off'], st.awake === false ? 'off' : 'on', v => v === 'on' ? 'On' : 'Off')}</select></div>
-    <div class="setting"><span><b>Suggest a deload week</b><small>A prompt on Today after this many weeks of training. You choose whether to take it.</small></span>
-      <select class="pick" data-bind="deloadEvery">${opt([0, 4, 5, 6, 8], st.deloadEvery, v => v ? `Every ${v} weeks` : 'Never')}</select></div>
-    <div class="setting"><span><b>Deload after</b><small>Missed AMRAP targets in a row</small></span>
-      <select class="pick" data-bind="deloadAfter">${opt([0, 2, 3, 4, 5], st.deloadAfter, v => v ? `${v} misses` : 'Never')}</select></div>
-    <div class="setting"><span><b>Deload by</b><small>Weight drop when it triggers</small></span>
-      <select class="pick" data-bind="deloadPct">${opt([5, 10, 15, 20], st.deloadPct, v => `${v}%`)}</select></div>
-  </section>
-
-  <section class="card">
-    <h3>Your data</h3>
-    <p class="hint" style="margin-top:0">Everything is stored on this phone only. Export a backup now and then.</p>
-    <div class="btnrow" style="margin-top:12px">
-      <button class="btn small" data-action="export">Export backup</button>
-      <button class="btn small" data-action="import">Import backup</button>
+    <div class="row between"><div><h3>${slot(d).title}</h3><p class="sub">${slot(d).focus} · about ${estimateMin(plan)} min</p></div></div>
+    <ul class="exlist" style="margin-top:8px">${plan.map((e, i) => `<li>
+      <button class="open" data-action="editEx" data-id="${e.id}"><b>${esc(e.name)}</b><small>${exLine(e)}</small></button>
+      <span class="mvs">
+        <button class="mv" data-action="planMove" data-day="${d}" data-id="${e.id}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">${ICON.mvUp}</button>
+        <button class="mv" data-action="planMove" data-day="${d}" data-id="${e.id}" data-dir="1" ${i === plan.length - 1 ? 'disabled' : ''} aria-label="Move down">${ICON.mvDown}</button>
+        <button class="mv" data-action="planRemove" data-day="${d}" data-id="${e.id}" aria-label="Remove from this day">×</button>
+      </span>
+    </li>`).join('') || '<li><p class="empty">Nothing in this day\'s plan yet.</p></li>'}</ul>
+    <div class="btnrow" style="margin-top:10px">
+      <button class="btn small" data-action="planAddSheet" data-day="${d}">+ Add to ${dayLabel(d)}</button>
+      <button class="btn small ghost" data-action="resetPlan" data-day="${d}">Reset to default</button>
     </div>
-    <button class="btn block small" data-action="csv">Export workouts as CSV (for spreadsheets)</button>
-    <button class="btn block small" data-action="replayIntro">How the app works</button>
-    <button class="btn ghost block small danger-text" data-action="reset">Erase everything</button>
+  </section>
+
+  <h3 class="month">Exercise library</h3>
+  <section class="card">
+    <p class="hint" style="margin-top:0">Every exercise, with its own weight and settings. An exercise used on several days, or in several programs, shares one weight.</p>
+    ${REGIONS.map(r => {
+      const xs = lib.filter(e => regionOf(e) === r);
+      return xs.length ? `<details class="more lib"><summary>${r} <small class="muted">${xs.length}</small></summary>
+        <ul class="exlist">${xs.map(e => `<li><button class="open" data-action="editEx" data-id="${e.id}"><b>${esc(e.name)}</b>
+          <small>${exLine(e)}${DAYS_NOW().filter(x => planIds(x).includes(e.id)).map(x => ` · <span class="tag">${dayLabel(x)}</span>`).join('')}</small></button></li>`).join('')}</ul></details>` : '';
+    }).join('')}
+    <button class="btn block small" data-action="addEx">+ New exercise</button>
   </section>`;
+}
+
+// Preview of a program before switching: its days, what each trains, its default plan, and the weekly options.
+function programSheetHtml(id) {
+  const p = PROGRAMS[id], current = id === state.settings.program;
+  const n = current ? sessionsPerWeek() : p.def;
+  return `
+  <h2>${p.name}</h2>
+  <p class="sub">${p.about}</p>
+  <div class="detail">${p.days.map(d => {
+    const names = (state.plans[planKey(d, id)] || []).map(byId).filter(e => e && !e.hidden).map(e => e.name);
+    const list = names.length ? names : (DEFAULT_PLANS[planKey(d, id)] || []).map(nm => resolveName(nm)?.name || nm);
+    return `<div class="line"><div><b><span class="${dotCls(d)}"></span> ${slot(d).title}</b><small>${esc(list.join(', '))}</small></div></div>`;
+  }).join('')}</div>
+  <p class="hint">${p.sessions.length > 1 ? `Run ${p.sessions.join(' or ')} days a week.` : `${p.sessions[0]} days a week.`} ${muscleFreq(id, p.def) < 2
+    ? 'Each muscle gets one session a week. Training a muscle about twice a week tends to build more muscle than once, though total weekly sets matter most; the weekly set check helps keep those up.'
+    : `At ${p.def} days each muscle gets about ${muscleFreq(id, p.def)} sessions a week, which tends to suit muscle growth.`}</p>
+  ${current ? '<p class="hint"><b>This is your current program.</b></p>'
+    : `<div class="btnrow" style="margin-top:12px">${p.sessions.map(v => `<button class="btn ${v === n ? 'primary' : ''}" data-action="switchProgram" data-p="${id}" data-n="${v}">Switch · ${v} days</button>`).join('')}</div>
+    <p class="hint">Weights, history, records and goals all carry over.</p>`}`;
 }
 
 function howHtml() {
@@ -1608,7 +2053,7 @@ function howHtml() {
   <h2>How progression works</h2>
   <p class="hint">On test days your last set of each exercise is AMRAP. The reps you get decide next session's weight, and the further you are from the target, the bigger the change.</p>
   <ul class="how">
-    <li><b>Target or more:</b> the weight goes up. The app estimates your max from the set and picks the weight you'd hit for the middle of your rep range. More reps means a bigger jump, and the minimum is one increment.</li>
+    <li><b>Target or more:</b> the weight goes up. Zeed estimates your max from the set and picks the weight you'd hit for the middle of your rep range. More reps means a bigger jump, and the minimum is one increment.</li>
     <li><b>Between prescribed reps and target:</b> same weight. Beat the reps next time.</li>
     <li><b>Fewer than prescribed:</b> too heavy, so it drops to a weight you can do for the prescribed reps.</li>
     <li><b>Bodyweight moves</b> (push-ups, dips, pull-ups, chin-ups) progress by reps, and planks by seconds. Hit the target and next time's reps per set become about 75% of your AMRAP (at least +1), which keeps working sets 2–3 reps short of failure. When the reps get high, switch the exercise to <b>Weighted</b> and it progresses by added weight instead.</li>
@@ -1632,7 +2077,8 @@ function editExHtml(e) {
   ${variantOf(e) ? `<div class="eq-line">${variantToggle(e, 'edit')}</div>` : ''}
   <div class="form">
     <label class="field full">Name<input id="fName" value="${esc(e.name)}" autocomplete="off"></label>
-    <label class="field">Day<select id="fDay">${DAYS.map(d => `<option value="${d}" ${d === e.day ? 'selected' : ''}>${DAY_LABEL[d]}</option>`).join('')}</select></label>
+    <div class="field full">In your ${esc(prog().name)} plan for
+      <span class="chips">${DAYS_NOW().map(d => `<label class="chip"><input type="checkbox" data-plan-day="${d}" ${planIds(d).includes(e.id) ? 'checked' : ''}><span><i class="${dotCls(d)}"></i>${dayLabel(d)}</span></label>`).join('')}</span></div>
     <label class="field">Progresses by<select id="fProg">${[['weight', 'Weight'], ['reps', 'Reps (bodyweight)'], ['time', 'Hold time'], ['assist', 'Assistance (lower is better)']].map(([v, l]) => `<option value="${v}" ${progOf(e) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${isBW(e) ? '' : `
     <label class="field">Units<select id="fUnit">${['kg', 'lb'].map(u => `<option value="${u}" ${unitOf(e) === u ? 'selected' : ''}>${u === 'kg' ? 'Kilograms (kg)' : 'Pounds (lb)'}</option>`).join('')}</select></label>
@@ -1645,10 +2091,10 @@ function editExHtml(e) {
     <label class="field">Move up at (${repUnit(e)})<input id="fTarget" type="number" inputmode="numeric" min="1" value="${e.target}"></label>
     ${isBW(e) ? '' : `<label class="field">Increase by (${unitOf(e)}${loadOf(e) === 'single' ? '' : ' per dumbbell'})<input id="fInc" type="number" inputmode="decimal" step="0.25" min="0" value="${e.inc}"></label>`}
     <label class="field">Rest between sets<select id="fRest">${[60, 90, 120, 150, 180, 240].map(v => `<option value="${v}" ${v === (e.rest || 120) ? 'selected' : ''}>${mmss(v)}</option>`).join('')}</select></label>
-    <label class="toggle"><span>In plan<small>Ticked by default when you start a ${DAY_LABEL[e.day]} session.</small></span><input id="fPlan" type="checkbox" ${e.inPlan ? 'checked' : ''}></label>
     ${isBW(e) || isAssist(e) ? '' : `<label class="toggle"><span>Uses a barbell<small>Shows which plates to load on each side.</small></span><input id="fBar" type="checkbox" ${isBar(e) ? 'checked' : ''}></label>`}
     ${MUSCLE_MAP[e.name] && !e.muscles ? '' : `<label class="field full">Main muscle (for the body map)<select id="fMuscle">
-      <option value="">None</option>${Object.entries(MUSCLES).map(([k, v]) => `<option value="${k}" ${e.muscles?.p[0] === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`}
+      <option value="">None</option>${Object.entries(MUSCLES).map(([k, v]) => `<option value="${k}" ${e.muscles?.p[0] === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label class="field full">Library group (used if no main muscle is set)<select id="fRegion">${REGIONS.map(r => `<option ${regionOf(e) === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>`}
     <label class="field full">Note<textarea id="fNote" rows="2" placeholder="Seat height, grip, cues…">${esc(e.note || '')}</textarea></label>
   </div>
   <button class="btn primary block" data-action="saveEx" data-id="${e.id}">Save</button>
@@ -1681,15 +2127,26 @@ function exerciseSeries(ex) {
   return { weight, amrap, e1rm };
 }
 
+// Weight lifted per week, split by the current program's days. Days from a program you used before share colours
+// with the current ones, so they're folded into one grey "Earlier program" stack. `days` lists what appears, in order.
+const OTHER = '_other';
+const volColor = d => (d === OTHER ? 'var(--line)' : dayColor(d));
+const volLabel = d => (d === OTHER ? 'Earlier program' : dayLabel(d));
 function weeklyVolume(weeks = 10) {
   const ws = weekStart(new Date()).getTime();
-  const cols = Array.from({ length: weeks }, (_, i) => ({ x: ws - (weeks - 1 - i) * 7 * DAY_MS, push: 0, pull: 0, legs: 0 }));
+  const cols = Array.from({ length: weeks }, (_, i) => ({ x: ws - (weeks - 1 - i) * 7 * DAY_MS, parts: {} }));
+  const seen = new Set();
   for (const s of state.sessions) {
     const t = weekStart(s.date).getTime();
     const c = cols.find(c => Math.abs(c.x - t) < DAY_MS);
-    if (c) c[s.day] += sessionVolume(s);
+    if (!c) continue;
+    const k = DAYS_NOW().includes(s.day) ? s.day : OTHER;
+    c.parts[k] = (c.parts[k] || 0) + sessionVolume(s);
+    seen.add(k);
   }
-  return cols;
+  const days = [...(seen.has(OTHER) ? [OTHER] : []), ...DAYS_NOW().filter(d => seen.has(d))];
+  cols.forEach(c => { c.total = Object.values(c.parts).reduce((a, b) => a + b, 0); });
+  return { cols, days };
 }
 
 function viewProgress() {
@@ -1713,9 +2170,9 @@ function viewProgress() {
     <div class="tile"><small>Workouts</small><b>${state.sessions.length}</b></div>
     <div class="tile"><small>Weight increases</small><b>${ups}</b></div>
     <div class="tile"><small>AMRAP hit rate</small><b>${hitRate === null ? '–' : hitRate + '%'}</b></div>
-    <div class="tile"><small>Lifted, last 7 days</small><b>${vol7 >= 10000 ? fmt(r2(vol7 / 1000)) + 't' : fmt(vol7) + ' kg'}</b></div>
+    <div class="tile"><small>Lifted, last 7 days</small><b>${bigKg(vol7)}</b></div>
   </div>`;
-  if (!ex) return tiles + muscleCard() + strengthCard() + bodyCard();
+  if (!ex) return tiles + muscleCard();
 
   const bw = isBW(ex), u = repUnit(ex);
   const start = ex.log.length ? ex.log[0].w : levelOf(ex);
@@ -1724,8 +2181,7 @@ function viewProgress() {
   return `${tiles}
   ${muscleCard()}
   <div class="picker">
-    <select class="pick" data-bind="pickEx" aria-label="Exercise">${DAYS.map(d => `<optgroup label="${DAY_LABEL[d]}">${
-      tracked.filter(e => e.day === d).map(e => `<option value="${e.id}" ${e.id === ex.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <select class="pick" data-bind="pickEx" aria-label="Exercise">${exerciseOptions(tracked, ex.id)}</select>
   </div>
   <div class="headline"><b>${wt(ex, levelOf(ex))}${bw ? ' per set' : ''}</b>
     <span>${unitOf(ex) === 'lb' && !bw ? `(${fmt(Math.round(toKg(ex, ex.weight) * 10) / 10)} kg) ` : ''}${change === null ? `current working ${bw ? u : 'weight'}` : `from ${wt(ex, start)}${change ? `, <span class="up-txt">${change > 0 ? '+' : ''}${change}%</span>` : ''}`}</span></div>
@@ -1737,10 +2193,10 @@ function viewProgress() {
   })()}
   <section class="card chart-card"><h3>${bw ? (u === 's' ? 'Hold per set' : 'Reps per set') : isAssist(ex) ? 'Assistance' : 'Working weight'}</h3><p class="sub">${isAssist(ex) ? 'Steps down each time you hit the AMRAP target. Lower is better.' : 'Steps up each time you hit the AMRAP target'}</p><div class="chart" id="cWeight"></div></section>
   <section class="card chart-card"><h3>${u === 's' ? 'Max hold' : 'AMRAP reps'}</h3><p class="sub">Last set on test days against the target</p><div class="chart" id="cAmrap"></div>
-    <div class="legend"><span><i style="background:var(--${ex.day})"></i>Target hit</span><span><i style="background:var(--muted);opacity:.45"></i>Missed</span><span><i style="height:0;border-top:2px dashed var(--text-2);border-radius:0"></i>Target</span></div></section>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Target hit</span><span><i style="background:var(--muted);opacity:.45"></i>Missed</span><span><i style="height:0;border-top:2px dashed var(--text-2);border-radius:0"></i>Target</span></div></section>
   <section class="card chart-card"><h3>${bw || isAssist(ex) ? 'Best set' : 'Estimated 1-rep max'}</h3><p class="sub">${bw || isAssist(ex) ? `Most ${u === 's' ? 'seconds' : 'reps'} in one set each session` : 'Best set each session (Epley formula)'}</p><div class="chart" id="cE1rm"></div></section>
   <section class="card chart-card"><h3>Weekly volume</h3><p class="sub">Weight × reps across all exercises, last 10 weeks</p><div class="chart" id="cVol"></div>
-    <div class="legend">${DAYS.map(d => `<span><i style="background:var(--${d})"></i>${DAY_LABEL[d]}</span>`).join('')}</div></section>
+    <div class="legend">${weeklyVolume().days.map(d => `<span><i style="background:${volColor(d)}"></i>${volLabel(d)}</span>`).join('')}</div></section>
 
   <section class="card"><h3>All lifts</h3>
     <table class="lifts"><thead><tr><th>Exercise</th><th>Start</th><th>Now</th><th>Change</th></tr></thead><tbody>
@@ -1748,13 +2204,12 @@ function viewProgress() {
       const s0 = e.log[0].w;
       const diff = r2((levelOf(e) || 0) - (s0 || 0));
       const tag = isBW(e) ? repUnit(e) : unitOf(e) === 'lb' ? 'lb' : '';
-      return `<tr class="${e.id === ex.id ? 'sel' : ''}" data-action="pickExRow" data-id="${e.id}"><td><span class="dot ${e.day}"></span>${esc(e.name)}${tag ? ` <small class="muted">${tag}</small>` : ''}</td>
+      return `<tr class="${e.id === ex.id ? 'sel' : ''}" data-action="pickExRow" data-id="${e.id}"><td>${esc(e.name)}${tag ? ` <small class="muted">${tag}</small>` : ''}</td>
         <td>${fmt(s0 || 0)}</td><td>${fmt(levelOf(e) || 0)}</td><td class="${diff > 0 ? 'up-txt' : 'muted'}">${diff > 0 ? '+' : ''}${fmt(diff)}</td></tr>`;
     }).join('')}
     </tbody></table></section>
   ${recordsCard()}
-  ${strengthCard()}
-  ${bodyCard()}`;
+  <p class="hint" style="text-align:center">Strength level and bodyweight are on your <a href="#" data-action="tab" data-tab="profile">Profile</a>.</p>`;
 }
 
 /* Strength levels: best estimated max ÷ bodyweight, against the bodyweight multiples used by common strength
@@ -1799,7 +2254,7 @@ function recordsCard() {
   if (!rows.length) return '';
   return `<section class="card"><h3>Records</h3>
     <table class="lifts"><thead><tr><th>Exercise</th><th>Heaviest</th><th>Est. max</th>${bw ? '<th>× body</th>' : ''}</tr></thead><tbody>
-    ${rows.map(({ e, b }) => `<tr><td><span class="dot ${e.day}"></span>${esc(e.name)}${unitOf(e) === 'lb' && !isBW(e) ? ' <small class="muted">lb</small>' : ''}</td>
+    ${rows.map(({ e, b }) => `<tr><td>${esc(e.name)}${unitOf(e) === 'lb' && !isBW(e) ? ' <small class="muted">lb</small>' : ''}</td>
       ${isBW(e) ? `<td>${b.maxReps} ${repUnit(e)}</td><td>–</td>`
         : isAssist(e) ? `<td>${fmt(Math.min(...b.sets.map(x => x.w)))} assist</td><td>–</td>`
         : `<td>${fmt(b.heavy)} × ${b.heavyReps}</td><td>${fmt(Math.round(b.e1rm))}</td>`}
@@ -1812,11 +2267,244 @@ function bodyCard() {
   const bw = latestBW(), first = state.body[0]?.w;
   const today = new Date().toISOString().slice(0, 10);
   const loggedToday = state.body.some(x => x.d.slice(0, 10) === today);
+  const diff = bw && first ? r2(bw - first) : 0;
   return `<section class="card chart-card"><h3>Bodyweight</h3>
-    <p class="sub">${bw ? `${kg(bw)}${first && first !== bw ? `, ${bw > first ? '+' : ''}${fmt(r2(bw - first))} since ${dShort(state.body[0].d)}` : ''}` : 'Weigh in now and then, ideally in the morning'}</p>
+    ${bw ? `<div class="pstats bw3">
+      <div><b>${kg(first)}</b><small>start · ${dShort(state.body[0].d)}</small></div>
+      <div><b>${kg(bw)}</b><small>now</small></div>
+      <div><b>${diff > 0 ? '+' : diff < 0 ? '−' : ''}${fmt(Math.abs(diff))} ${UNIT}</b><small>change</small></div>
+    </div>` : '<p class="sub">Weigh in now and then, ideally in the morning</p>'}
     ${state.body.length ? '<div class="chart" id="cBody"></div>' : ''}
     <div class="row" style="margin-top:10px"><label class="wt-in"><input id="bwIn" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${bw ?? 'kg'}"><em>${UNIT}</em></label>
       <button class="btn small" data-action="logBW">${loggedToday ? 'Update today' : 'Log weight'}</button></div></section>`;
+}
+
+/* ---------- profile ----------
+ * You at a glance: badges for consistency, records and strength, records on your main lifts, strength level as a
+ * multiple of bodyweight, bodyweight from start to now, and a few details about you. Settings sit behind the gear.
+ */
+// Your longest run of weeks with enough workouts (the same rule as the streak).
+function bestStreak() {
+  if (!state.sessions.length) return 0;
+  const counts = new Map(), min = streakMin();
+  state.sessions.forEach(s => { const k = weekStart(s.date).getTime(); counts.set(k, (counts.get(k) || 0) + 1); });
+  const w = weekStart(state.sessions[0].date), end = weekStart(new Date()).getTime();
+  let best = 0, run = 0;
+  while (w.getTime() <= end) {
+    run = (counts.get(w.getTime()) || 0) >= min ? run + 1 : 0;
+    best = Math.max(best, run);
+    w.setDate(w.getDate() + 7);
+  }
+  return best;
+}
+
+// The heaviest set you've done on an exercise, in kg (dumbbells counted as the pair).
+const heaviestKg = name => {
+  const e = state.exercises.find(x => x.name === name && !isBW(x));
+  return e ? loadKg(e, bestsFor(e.id, state.sessions).heavy || 0) : 0;
+};
+
+/* Badges. Each group has its own shape (streaks a shield, workouts a medal, records a rosette, strength a weight
+ * plate) and each step up a group moves through bronze, silver, gold and platinum. Earned badges show their number
+ * in the brand font; locked ones are an outline with a ring filling up as you get closer. */
+const TIERS = {
+  bronze: ['#e3a565', '#9a5b26'], silver: ['#eef1f4', '#8e979f'], gold: ['#ffd866', '#c68a0c'], platinum: ['#e6f3ff', '#7e9fd1'],
+};
+const tierOf = (i, n) => (i === n - 1 && n > 3 ? 'platinum' : ['bronze', 'bronze', 'silver', 'silver', 'gold', 'gold', 'gold'][Math.min(6, Math.floor(i * 6 / Math.max(1, n - 1)))]);
+
+function badges() {
+  const n = state.sessions.length, best = bestStreak();
+  const prs = state.sessions.reduce((t, s) => t + (s.prs?.length || 0), 0);
+  const group = (name, steps, make) => steps.map((w, i) => ({ group: name, tier: tierOf(i, steps.length), need: w, ...make(w, i) }));
+  const list = [
+    ...group('Consistency', MILESTONES.map(m => m[0]), w => ({ shape: 'shield', title: `${w}-week streak`, sub: MILESTONES.find(m => m[0] === w)[1], num: w, unit: 'WEEKS', have: best,
+      what: `${w} weeks in a row with ${streakMin()}+ workouts each week.` })),
+    ...group('Workouts', [1, 10, 25, 50, 100, 250, 500], w => ({ shape: 'medal', title: w === 1 ? 'First workout' : `${w} workouts`, num: w, unit: w === 1 ? 'WORKOUT' : 'WORKOUTS', have: n,
+      what: w === 1 ? 'Finish your first workout.' : `Finish ${w} workouts.` })),
+    ...group('Records', [1, 10, 25, 50, 100], w => ({ shape: 'rosette', title: w === 1 ? 'First record' : `${w} records`, num: w, unit: w === 1 ? 'RECORD' : 'RECORDS', have: prs,
+      what: w === 1 ? 'Set your first personal record.' : `Set ${w} personal records.` })),
+    // Plate milestones: one 20 kg plate a side on bench (60 kg with the bar), two on squat (100 kg), three on deadlift (140 kg).
+    ...[['Barbell Bench Press', 'One-plate bench', 60, 1], ['Back Squat', 'Two-plate squat', 100, 2], ['Deadlift', 'Three-plate deadlift', 140, 3]]
+      .map(([ex, title, kgNeed, plates], i) => ({ group: 'Strength', tier: ['bronze', 'silver', 'gold'][i], shape: 'plate', title, num: kgNeed, unit: 'KG', need: kgNeed,
+        have: heaviestKg(ex), what: `Lift a ${kgNeed} kg ${ex.toLowerCase()} set: ${plates} × 20 kg plate${plates > 1 ? 's' : ''} a side on a 20 kg bar.`, ex })),
+  ];
+  return list.map(b => ({ ...b, id: `${b.group}-${b.need}`, earned: b.have >= b.need }));
+}
+
+// When a badge was earned: the session that took you past it (streaks: the week the run reached its length).
+function earnedOn(b) {
+  if (!b.earned) return null;
+  if (b.group === 'Workouts') return state.sessions[b.need - 1]?.date;
+  if (b.group === 'Records') { let t = 0; for (const s of state.sessions) { t += s.prs?.length || 0; if (t >= b.need) return s.date; } }
+  if (b.group === 'Strength') { const e = state.exercises.find(x => x.name === b.ex); return state.sessions.find(s => s.entries.some(en => en.exId === e?.id && en.sets.some(st => st.done && st.reps > 0) && loadKg(e, en.weight) >= b.need))?.date; }
+  if (b.group === 'Consistency') {
+    const counts = new Map(), min = streakMin();
+    state.sessions.forEach(s => { const k = weekStart(s.date).getTime(); counts.set(k, (counts.get(k) || 0) + 1); });
+    const w = weekStart(state.sessions[0].date); let run = 0;
+    while (w.getTime() <= Date.now()) { run = (counts.get(w.getTime()) || 0) >= min ? run + 1 : 0; if (run >= b.need) return new Date(w.getTime() + 6 * DAY_MS).toISOString(); w.setDate(w.getDate() + 7); }
+  }
+  return null;
+}
+
+// The badge itself, as an SVG: shape, tier finish, number and unit; or a locked outline with a progress ring.
+const BADGE_SHAPES = {
+  shield: 'M50 6 L86 18 V48 C86 70 70 86 50 95 C30 86 14 70 14 48 V18 Z',
+  medal: 'M50 10 A40 40 0 1 1 49.9 10 Z',
+  rosette: Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12 - Math.PI / 2, r = i % 2 ? 37 : 44; return `${i ? 'L' : 'M'}${(50 + r * Math.cos(a)).toFixed(1)} ${(52 + r * Math.sin(a)).toFixed(1)}`; }).join('') + 'Z',
+  plate: 'M50 8 A42 42 0 1 1 49.9 8 Z',
+};
+function badgeSvg(b, size = 72) {
+  const uid = `b${b.id.replace(/\W/g, '')}${size}`, [c1, c2] = TIERS[b.tier], d = BADGE_SHAPES[b.shape];
+  const fs = b.num >= 100 ? 26 : 32;
+  const ribbon = b.shape === 'medal' ? `<path d="M34 78 L26 100 L38 94 L46 104 L50 84 Z M66 78 L74 100 L62 94 L54 104 L50 84 Z" fill="${b.earned ? c2 : 'none'}" stroke="${b.earned ? 'none' : 'currentColor'}" stroke-width="2" opacity="${b.earned ? 1 : 0.35}"/>` : '';
+  const plateRings = b.shape === 'plate' ? `<circle cx="50" cy="50" r="33" fill="none" stroke="${b.earned ? 'rgba(0,0,0,.18)' : 'currentColor'}" stroke-width="2" opacity="${b.earned ? 1 : 0.3}"/>` : '';
+  if (!b.earned) {
+    const pct = Math.max(0, Math.min(1, b.have / b.need)), C = 2 * Math.PI * 47;
+    return `<svg class="bsvg locked" viewBox="0 0 100 106" width="${size}" height="${size * 1.06}" aria-hidden="true">
+      <circle cx="50" cy="52" r="47" fill="none" stroke="currentColor" stroke-width="3" opacity=".12"/>
+      <circle cx="50" cy="52" r="47" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(pct * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 52)"/>
+      ${ribbon}<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".35" transform="translate(9 9.5) scale(.82)"/>${plateRings.replace(/cx="50" cy="50"/g, 'cx="50" cy="50" transform="translate(9 9.5) scale(.82)"')}
+      <text x="50" y="${b.shape === 'plate' ? 56 : 56}" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="${fs * 0.8}" fill="currentColor" opacity=".4">${b.num}</text></svg>`;
+  }
+  return `<svg class="bsvg" viewBox="0 0 100 106" width="${size}" height="${size * 1.06}" aria-hidden="true">
+    <defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+      <linearGradient id="${uid}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    ${ribbon}<path d="${d}" fill="url(#${uid})" stroke="${c2}" stroke-width="2"/>
+    <path d="${d}" fill="url(#${uid}h)" transform="translate(50 50) scale(.86) translate(-50 -50)"/>${plateRings}
+    <text x="50" y="${b.shape === 'plate' ? 53 : 55}" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="${fs * 1.05}" fill="#1a1205" opacity=".85">${b.num}</text>
+    <text x="50" y="${b.shape === 'plate' ? 66 : 69}" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="8.5" letter-spacing="1" fill="#1a1205" opacity=".7">${b.unit}</text></svg>`;
+}
+
+function badgesCard() {
+  const all = badges(), earned = all.filter(b => b.earned).length, seen = new Set(state.badgesSeen || []);
+  const groups = [...new Set(all.map(b => b.group))];
+  return `<section class="card"><div class="row between"><h3>Badges</h3><small class="muted">${earned} of ${all.length}</small></div>
+    ${groups.map(g => `<h4 class="bgroup">${g}</h4><div class="badges">${all.filter(b => b.group === g).map(b => `
+      <button class="badge ${b.earned ? 'on' : ''} ${b.earned && !seen.has(b.id) ? 'fresh' : ''}" data-action="badgeSheet" data-id="${b.id}">${badgeSvg(b)}<b>${b.title}</b>
+        <small>${b.earned ? (b.sub || dShort(earnedOn(b) || Date.now())) : `${fmt(Math.min(b.have, b.need))}${b.group === 'Strength' ? ' kg' : ''} of ${fmt(b.need)}`}</small></button>`).join('')}</div>`).join('')}
+  </section>`;
+}
+
+// Tap a badge: a big version, what it takes, when you earned it, or how far there is to go.
+function badgeSheetHtml(id) {
+  const b = badges().find(x => x.id === id);
+  if (!b) return '';
+  const on = earnedOn(b), left = Math.max(0, b.need - b.have);
+  return `<div class="badge-detail ${b.earned ? 'on' : ''}">${badgeSvg(b, 150)}
+    <h2>${b.title}</h2>
+    <p class="sub">${b.earned ? `${b.tier[0].toUpperCase()}${b.tier.slice(1)} badge · earned ${on ? dYear(on) : ''}` : `${b.tier[0].toUpperCase()}${b.tier.slice(1)} badge · locked`}</p>
+    <p>${b.what}</p>
+    ${b.earned ? (b.sub ? `<p class="hint">${b.sub}</p>` : '') : `<div class="lvlbar"><span style="width:${Math.min(100, b.have / b.need * 100)}%"></span></div>
+      <p class="hint">${fmt(Math.min(b.have, b.need))}${b.group === 'Strength' ? ' kg' : ''} of ${fmt(b.need)}${b.group === 'Strength' ? ' kg' : ''}: ${fmt(r2(left))}${b.group === 'Strength' ? ' kg' : ''} to go.</p>`}
+  </div>
+  <button class="btn primary block" data-action="closeSheet">${b.earned ? 'Nice' : 'Keep going'}</button>`;
+}
+
+// Badges earned since you last saw them: shown (with a shine) on the workout-done screen, then marked as seen.
+function newBadges() {
+  // The first time badges exist, the ones you'd already earned count as seen, so they don't all pop up at once.
+  if (!state.badgesSeen) { markBadgesSeen(); return []; }
+  const seen = new Set(state.badgesSeen);
+  return badges().filter(b => b.earned && !seen.has(b.id));
+}
+function markBadgesSeen() { state.badgesSeen = badges().filter(b => b.earned).map(b => b.id); save(); }
+const newBadgesHtml = list => (list.length ? `<div class="new-badges"><h3>New badge${list.length > 1 ? 's' : ''}!</h3><div class="nb-row">${list.slice(0, 4).map(b => `
+  <button class="nb" data-action="badgeSheet" data-id="${b.id}">${badgeSvg(b, 84)}<b>${b.title}</b></button>`).join('')}</div></div>` : '');
+
+// Records on the main lifts you actually do: heaviest set, estimated max and when, plus × bodyweight.
+function mainLiftsCard() {
+  const bw = latestBW();
+  const rows = state.exercises.filter(e => e.kind === 'main' && !isBW(e) && !isAssist(e))
+    .map(e => ({ e, b: bestsFor(e.id, state.sessions) })).filter(r => r.b.sets.length && r.b.e1rm > 0);
+  if (!rows.length) return '<section class="card"><h3>Main lifts</h3><p class="hint">Your records on squat, bench, deadlift and other main lifts show up here after a session.</p></section>';
+  return `<section class="card"><h3>Main lifts</h3>
+    ${rows.map(({ e, b }) => {
+      const top = b.sets.reduce((a, s) => (epley(s.w, s.reps) > epley(a.w, a.reps) ? s : a), b.sets[0]);
+      const ratio = bw ? toKg(e, b.e1rm) / bw : null;
+      return `<div class="lift"><div><b>${esc(e.name)}</b><small>Best set ${wt(e, top.w)} × ${top.reps}${top.d ? ` · ${dShort(top.d)}` : ''}</small></div>
+        <div class="lift-n"><b>${wt(e, Math.round(b.e1rm))}</b><small>est. max${ratio ? ` · ${ratio.toFixed(2)}× body` : ''}</small></div></div>`;
+    }).join('')}
+    <p class="hint">Estimated max from your best set (Epley formula).${bw ? ' × body is that divided by your latest bodyweight.' : ' Log your bodyweight below to see it as a multiple of bodyweight.'}</p></section>`;
+}
+
+function viewProfile() {
+  setTitle('Profile');
+  const n = state.sessions.length, ws = weekStats(), best = bestStreak();
+  const prs = state.sessions.reduce((t, s) => t + (s.prs?.length || 0), 0);
+  const since = n ? new Date(state.sessions[0].date).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : null;
+  const pf = state.profile;
+  return `
+  <section class="card profile-head">
+    <button class="gear" data-action="tab" data-tab="settings" aria-label="Settings">${ICON.gear}</button>
+    ${markSvg('mark big')}
+    <h2>${pf.name ? esc(pf.name) : 'Your profile'}</h2>
+    <p class="sub">${since ? `Training with Zeed since ${since}` : 'Your first workout starts the story'} · ${prog().name}</p>
+    <div class="pstats">
+      <div><b>${n}</b><small>workouts</small></div>
+      <div><b>${ws.streak}</b><small>week streak</small></div>
+      <div><b>${best}</b><small>best streak</small></div>
+      <div><b>${prs}</b><small>records</small></div>
+    </div>
+  </section>
+  ${badgesCard()}
+  ${mainLiftsCard()}
+  ${strengthCard()}
+  ${bodyCard()}
+  <section class="card"><h3>About you</h3>
+    <p class="hint" style="margin-top:0">Optional. Used for strength levels and realistic goal suggestions, and stays on this phone.</p>
+    <div class="form">
+      <label class="field full">Name<input type="text" maxlength="40" value="${esc(pf.name || '')}" placeholder="optional" data-bind="profName"></label>
+      <label class="field">Age<input type="number" inputmode="numeric" min="13" max="99" value="${pf.age ?? ''}" placeholder="optional" data-bind="profAge"></label>
+      <label class="field">Lifting for<select data-bind="profExp"><option value="">Not set</option>${EXP_OPTIONS.map(([v, l]) => `<option value="${v}" ${String(pf.exp ?? '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    </div>
+  </section>`;
+}
+
+function viewSettings() {
+  setTitle('Settings');
+  const st = state.settings;
+  const opt = (vals, cur, label) => vals.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label(v)}</option>`).join('');
+  return `
+  <button class="btn small ghost back" data-action="tab" data-tab="profile">‹ Profile</button>
+  <section class="card">
+    <h3>Training</h3>
+    <div class="setting"><span><b>Progression</b><small>How the AMRAP set changes the weight · <a href="#" data-action="howProgress">How it works</a></small></span>
+      <select class="pick" data-bind="progression">${opt(['scaled', 'fixed'], st.progression, v => v === 'scaled' ? 'Scaled by reps' : 'Fixed step')}</select></div>
+    <div class="setting"><span><b>Rest timer</b><small>Starts when you tick a set. Auto is 3 min for main lifts, 2–2.5 for other compounds, 1.5 for isolation.</small></span>
+      <select class="pick" data-bind="rest">${opt(['auto', 0, 90, 120, 150, 180], st.rest, v => v === 'auto' ? 'Auto' : v ? mmss(v) : 'Off')}</select></div>
+    <div class="setting"><span><b>Barbell weight</b><small>For the plate calculator (kg lifts). Pound lifts use a 45 lb bar.</small></span>
+      <select class="pick" data-bind="bar">${opt([20, 15, 10], st.bar ?? 20, v => `${v} kg`)}</select></div>
+    <div class="setting"><span><b>Keep screen on</b><small>During workouts, so the rest timer and beep keep working. iPhone web apps pause when the phone locks.</small></span>
+      <select class="pick" data-bind="awake">${opt(['on', 'off'], st.awake === false ? 'off' : 'on', v => v === 'on' ? 'On' : 'Off')}</select></div>
+  </section>
+  <section class="card">
+    <h3>Deloads</h3>
+    <div class="setting"><span><b>Suggest a deload week</b><small>A prompt on Today after this many weeks of training. You choose whether to take it.</small></span>
+      <select class="pick" data-bind="deloadEvery">${opt([0, 4, 5, 6, 8], st.deloadEvery, v => v ? `Every ${v} weeks` : 'Never')}</select></div>
+    <div class="setting"><span><b>Deload after</b><small>Missed AMRAP targets in a row</small></span>
+      <select class="pick" data-bind="deloadAfter">${opt([0, 2, 3, 4, 5], st.deloadAfter, v => v ? `${v} misses` : 'Never')}</select></div>
+    <div class="setting"><span><b>Deload by</b><small>Weight drop when it triggers</small></span>
+      <select class="pick" data-bind="deloadPct">${opt([5, 10, 15, 20], st.deloadPct, v => `${v}%`)}</select></div>
+  </section>
+  <section class="card">
+    <h3>Appearance</h3>
+    <div class="setting"><span><b>Theme</b><small>Zeed takes on the colour of the day you're on. System follows your phone; Black is pure black; Focus is pure black with larger numbers. Mono is black and white only. Colour, Vivid and Soft are the original colour themes.</small></span>
+      <select class="pick" data-bind="theme">${opt(THEMES, themeNow(), v => THEME_NAMES[v])}</select></div>
+    <div class="setting"><span><b>Strength standards</b><small>Which standards place your strength level. Men and women gain strength at similar relative rates, so this doesn't change goal pacing.</small></span>
+      <select class="pick" data-bind="profSex"><option value="">Not set</option><option value="men" ${st.standards === 'men' ? 'selected' : ''}>Men's</option><option value="women" ${st.standards === 'women' ? 'selected' : ''}>Women's</option></select></div>
+  </section>
+  <section class="card">
+    <h3>Your data</h3>
+    <p class="hint" style="margin-top:0">Everything is stored on this phone only. Export a backup now and then.</p>
+    <div class="btnrow" style="margin-top:12px">
+      <button class="btn small" data-action="export">Export backup</button>
+      <button class="btn small" data-action="import">Import backup</button>
+    </div>
+    <button class="btn block small" data-action="csv">Export workouts as CSV (for spreadsheets)</button>
+    <button class="btn block small" data-action="replayIntro">How Zeed works</button>
+    <p class="hint" style="text-align:center">Zeed version ${APP_VERSION}</p>
+    <button class="btn ghost block small danger-text" data-action="reset">Erase everything</button>
+  </section>`;
 }
 
 // Front and back figure, drawn as the left half around x = 80 and mirrored. Shading: none, hit in one session,
@@ -1916,8 +2604,8 @@ function drawCharts() {
     });
   }
   const ex = byId(ui.exId);
-  if (!ex) return;
-  const color = `var(--${ex.day})`;
+  if (!ex || !$('#cWeight')) return; // the exercise charts only exist on Progress (Profile only has the bodyweight chart)
+  const color = 'var(--accent)';
   const { weight, amrap, e1rm } = exerciseSeries(ex);
   const why = { start: isBW(ex) ? 'Start' : 'Starting weight', up: 'Moved up', down: isBW(ex) ? 'Too hard, lowered' : 'Too heavy, lowered', deload: 'Deload', edit: 'Edited', now: 'Today' };
 
@@ -2041,25 +2729,26 @@ function barChart(host, { bars, ref, tip, label }) {
   });
 }
 
-function stackChart(host, cols) {
-  if (!cols.some(c => c.push + c.pull + c.legs > 0)) { host.innerHTML = '<p class="empty">No workouts in the last 10 weeks.</p>'; return; }
+function stackChart(host, { cols, days }) {
+  if (!cols.some(c => c.total > 0)) { host.innerHTML = '<p class="empty">No workouts in the last 10 weeks.</p>'; return; }
   const W = Math.max(260, host.clientWidth), H = 190, m = { l: 40, r: 12, t: 40, b: 22 };
-  const t = niceTicks(0, Math.max(...cols.map(c => c.push + c.pull + c.legs))), y1 = t[t.length - 1];
+  const t = niceTicks(0, Math.max(...cols.map(c => c.total))), y1 = t[t.length - 1];
   const Y = v => m.t + (1 - v / y1) * (H - m.t - m.b);
   const band = (W - m.l - m.r) / cols.length, bw = Math.min(30, band - 4);
   const cx = i => m.l + band * i + band / 2;
   const GAP = 2;
   const segs = cols.map((c, i) => {
     let acc = 0, out = '';
-    const top = DAYS.filter(d => c[d] > 0).pop();
-    for (const d of DAYS) {
-      if (!c[d]) continue;
-      const yb = Y(acc), yt = Y(acc + c[d]);
-      acc += c[d];
-      const x = cx(i) - bw / 2, base = yb - (acc - c[d] > 0 ? GAP : 0);
+    const top = days.filter(d => c.parts[d] > 0).pop();
+    for (const d of days) {
+      const v = c.parts[d];
+      if (!v) continue;
+      const yb = Y(acc), yt = Y(acc + v);
+      acc += v;
+      const x = cx(i) - bw / 2, base = yb - (acc - v > 0 ? GAP : 0);
       out += d === top
-        ? `<path d="${barPath(x, yt, bw, base)}" fill="var(--${d})"/>`
-        : `<rect x="${x}" y="${yt}" width="${bw}" height="${Math.max(0, base - yt)}" fill="var(--${d})"/>`;
+        ? `<path d="${barPath(x, yt, bw, base)}" fill="${volColor(d)}"/>`
+        : `<rect x="${x}" y="${yt}" width="${bw}" height="${Math.max(0, base - yt)}" fill="${volColor(d)}"/>`;
     }
     return `<g class="bar">${out}</g>`;
   }).join('');
@@ -2068,8 +2757,8 @@ function stackChart(host, cols) {
     ${segs}<line class="base" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/></svg>`;
   const svg = $('svg', host), els = svg.querySelectorAll('.bar');
   hover(host, svg, cols.map((_, i) => cx(i)), W, i => {
-    const c = cols[i], tot = c.push + c.pull + c.legs;
-    return `<b>Week of ${dShort(c.x)}</b><br>${DAYS.filter(d => c[d]).map(d => `${DAY_LABEL[d]} ${fmt(c[d])}`).join(' · ') || 'Rest week'}${tot ? `<br>Total ${fmt(tot)} ${UNIT}` : ''}`;
+    const c = cols[i];
+    return `<b>Week of ${dShort(c.x)}</b><br>${days.filter(d => c.parts[d]).map(d => `${volLabel(d)} ${fmt(c.parts[d])}`).join(' · ') || 'Rest week'}${c.total ? `<br>Total ${fmt(c.total)} ${UNIT}` : ''}`;
   }, i => {
     svg.classList.toggle('focusing', i >= 0);
     els.forEach((el, j) => el.classList.toggle('f', j === i));
@@ -2081,6 +2770,21 @@ function stackChart(host, cols) {
 function openSheet(html) {
   $('#sheet .panel').innerHTML = `<button class="x" data-action="closeSheet" aria-label="Close">×</button>${html}`;
   $('#sheet').hidden = false;
+  drawThumbs();
+}
+
+// A tappable preview of a workout's summary picture, shown on the workout-done screen and in History.
+const shareCta = s => `<button class="share-cta" data-action="shareWorkout" data-id="${s.id}">
+  <canvas data-thumb="${s.id}" aria-hidden="true"></canvas>
+  <span><b>Share this workout</b><small>A picture of today's numbers for your story or a chat. Add your own photo behind it if you like.</small><em>Make the picture</em></span>
+</button>`;
+// Draws each preview once Saira has loaded (canvas only uses a web font after that).
+function drawThumbs() {
+  const cvs = [...document.querySelectorAll('canvas[data-thumb]')];
+  if (!cvs.length) return;
+  document.fonts.load('italic 800 40px Saira').catch(() => {}).then(() => {
+    cvs.forEach(cv => { const s = state.sessions.find(x => x.id === cv.dataset.thumb); if (s) drawCard(cv, workoutCard(s), null); });
+  });
 }
 function closeSheet() { $('#sheet').hidden = true; }
 
@@ -2225,66 +2929,75 @@ async function shareFile(name, text, type, title) {
 }
 
 async function exportData() {
-  const ok = await shareFile(`ppl-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state), 'application/json', 'PPL backup');
+  const ok = await shareFile(`zeed-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state), 'application/json', 'Zeed backup');
   if (ok) backedUp();
 }
 
-/* Shareable image: draws a 1080 × 1080 card (title band in the day's colour, stat boxes, short lists) and hands it
- * to the share sheet as a PNG. c = { title, sub, color, stats: [[value, label]], sections: [{ h, items: [[left, right]] }], foot } */
+/* Shareable image: a 1080 × 1080 square (the size that shares everywhere). A stripe in the day's colour runs along
+ * the Z's diagonal behind the title, then three stat tiles, then a list (top sets, or biggest gains for a month), and
+ * the Zeed mark with "Add a little more." at the foot. With your own photo, the photo sits behind it, darkened.
+ * c = { title, sub, color, stats: [[value, label]] (3), listTitle, rows: [[left, right, pr]] } */
 function drawCard(cv, c, photo) {
-  const W = 1080, H = 1080; // square, for Instagram
+  const W = 1080, H = 1080;
   cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
-  const font = (px, w = 700) => `${w} ${px}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const font = (px, w = 600) => `${w} ${px}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const brand = px => `italic 800 ${px}px Saira, -apple-system, "Segoe UI", sans-serif`; // Saira ExtraBold Italic
+  const box = (bx, by, bw, bh, r) => { x.beginPath(); if (x.roundRect) x.roundRect(bx, by, bw, bh, r); else x.rect(bx, by, bw, bh); x.fill(); };
   const fit = (t, max) => {
     if (x.measureText(t).width <= max) return t;
     while (t.length > 1 && x.measureText(`${t}…`).width > max) t = t.slice(0, -1);
     return `${t}…`;
   };
-  const box = (bx, by, bw, bh, r) => { x.beginPath(); if (x.roundRect) x.roundRect(bx, by, bw, bh, r); else x.rect(bx, by, bw, bh); x.fill(); };
-  x.fillStyle = '#111214'; x.fillRect(0, 0, W, H);
+  // Text in the brand font that shrinks until it fits, down to `min` pixels, and only then gets cut off.
+  const shrink = (t, px, min, max) => { x.font = brand(px); while (px > min && x.measureText(t).width > max) x.font = brand(px -= 2); return fit(t, max); };
+  const right = (t, X, Y) => x.fillText(t, X - x.measureText(t).width, Y);
+
+  // Background: near-black, or your photo cropped to the square and darkened so the text stays readable.
+  x.fillStyle = '#0f1113'; x.fillRect(0, 0, W, H);
   if (photo) {
-    // Fill the square with the photo (cropped from the centre), then darken it so the text stays readable.
-    const s = Math.max(W / photo.width, H / photo.height), pw = photo.width * s, ph = photo.height * s;
-    x.drawImage(photo, (W - pw) / 2, (H - ph) / 2, pw, ph);
-    const g = x.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(0.45, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,.78)');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
-  } else {
-    // Default background: the day's colour in the top-left corner fading diagonally into near-black.
-    x.fillStyle = c.color; x.fillRect(0, 0, W, H);
-    const g = x.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, 'rgba(8,9,12,.05)'); g.addColorStop(0.5, 'rgba(8,9,12,.6)'); g.addColorStop(1, 'rgba(8,9,12,.95)');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const s = Math.max(W / photo.width, H / photo.height);
+    x.drawImage(photo, (W - photo.width * s) / 2, (H - photo.height * s) / 2, photo.width * s, photo.height * s);
+    x.fillStyle = 'rgba(10,12,16,.72)'; x.fillRect(0, 0, W, H);
   }
-  photo = true; // both backgrounds use the same light-on-dark text styles below
-  x.fillStyle = '#fff'; x.fillRect(80, 84, 120, 12);
-  x.font = font(96, 800); x.fillText(fit(c.title, W - 160), 80, 200);
-  x.globalAlpha = 0.92; x.font = font(40, 500); x.fillText(fit(c.sub, W - 160), 80, 262); x.globalAlpha = 1;
-  const n = c.stats.length, gap = 22, bw = (W - 160 - gap * (n - 1)) / n, sy = 320;
+  // The stripe, along the Z's diagonal, kept to the top so it never runs under the numbers.
+  x.save(); x.beginPath(); x.rect(0, 0, W, 330); x.clip(); x.translate(W * 0.62, 150); x.rotate(-0.78);
+  x.globalAlpha = photo ? 0.9 : 1; x.fillStyle = c.color; x.fillRect(-900, -120, 1800, 240); x.globalAlpha = 1;
+  x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(-900, 135, 1800, 20); x.restore();
+
+  x.fillStyle = '#fff'; x.fillText(shrink(c.title.toUpperCase(), 104, 60, W - 160), 80, 175);
+  x.font = font(32); x.globalAlpha = 0.85; x.fillText(fit(c.sub, W - 160), 84, 228); x.globalAlpha = 1;
+
+  const n = c.stats.length, gap = 20, bw = (W - 160 - gap * (n - 1)) / n;
   c.stats.forEach(([v, l], i) => {
     const bx = 80 + i * (bw + gap);
-    x.fillStyle = 'rgba(0,0,0,.38)'; box(bx, sy, bw, 170, 26);
-    x.fillStyle = '#f5f5f2'; x.font = font(n > 3 ? 46 : 62, 800); x.fillText(fit(String(v), bw - 48), bx + 26, sy + 82);
-    x.fillStyle = photo ? '#d6d5cf' : '#a3a29b'; x.font = font(29, 500); x.fillText(fit(l, bw - 48), bx + 26, sy + 132);
+    x.fillStyle = 'rgba(255,255,255,.1)'; box(bx, 300, bw, 150, 24);
+    x.fillStyle = '#fff'; x.fillText(shrink(String(v), 66, 34, bw - 48), bx + 26, 382);
+    x.fillStyle = '#b4b8bf'; x.font = font(28); x.fillText(fit(l, bw - 48), bx + 26, 425);
   });
+
+  x.fillStyle = '#b4b8bf'; x.font = font(26, 700); x.fillText(c.listTitle, 80, 520);
   let y = 580;
-  for (const sec of c.sections) {
-    if (!sec.items.length || y > H - 230) continue;
-    x.fillStyle = photo ? '#fff' : c.color; x.font = font(32, 700); x.fillText(sec.h, 80, y);
-    y += 18;
-    for (const [left, right] of sec.items) {
-      if (y > H - 190) break;
-      y += 58;
-      x.font = font(36, 700);
-      const rw = right ? x.measureText(right).width : 0;
-      if (right) { x.fillStyle = '#6fdb9c'; x.fillText(right, W - 80 - rw, y); }
-      x.fillStyle = '#f5f5f2'; x.font = font(36, 500); x.fillText(fit(left, W - 200 - rw), 80, y);
+  for (const [left, rightText, pr] of c.rows.slice(0, 6)) {
+    x.fillStyle = pr ? '#fff' : 'rgba(255,255,255,.28)'; box(80, y - 30, 8, 38, 4);
+    x.font = brand(34); const rw = rightText ? x.measureText(rightText).width : 0;
+    x.fillStyle = '#fff'; if (rightText) right(rightText, W - 80, y);
+    x.font = font(34); const name = fit(left, W - 80 - rw - 40 - 106 - (pr ? 80 : 0)); x.fillText(name, 106, y);
+    if (pr) {
+      const nw = x.measureText(name).width;
+      x.fillStyle = '#fff'; box(106 + nw + 14, y - 28, 60, 34, 17);
+      x.fillStyle = c.color; x.font = brand(22); x.fillText('PR', 106 + nw + 29, y - 4);
     }
-    y += 76;
+    y += 72;
   }
-  x.fillStyle = photo ? '#d6d5cf' : '#a3a29b'; x.font = font(30, 600); x.fillText('PPL Overload', 80, H - 64);
-  if (c.foot) { x.fillStyle = '#f5f5f2'; x.fillText(c.foot, W - 80 - x.measureText(c.foot).width, H - 64); }
+
+  // Footer: the Zeed mark (its dot in the day's colour), the name, and the slogan.
+  const mh = 46, mk = mh / MARK_BOX[3];
+  x.save(); x.translate(80, H - 112); x.scale(mk, mk); x.translate(-MARK_BOX[0], -MARK_BOX[1]);
+  x.fillStyle = '#fff'; x.fill(new Path2D(MARK_PATH));
+  x.fillStyle = c.color; x.beginPath(); x.arc(MARK_DOT[0], MARK_DOT[1], MARK_DOT[2], 0, Math.PI * 2); x.fill(); x.restore();
+  x.fillStyle = '#fff'; x.font = brand(36); x.fillText('Zeed', 80 + MARK_BOX[2] * mk + 12, H - 76);
+  x.font = font(28); x.globalAlpha = 0.8; right('Add a little more.', W - 80, H - 78); x.globalAlpha = 1;
 }
 
 // Picture sheet: a live preview with a colour background, or one of your own photos behind it, then save.
@@ -2299,7 +3012,9 @@ function openShare(card, name) {
     <label class="btn small ghost" style="text-align:center">Use my own photo as the background<input type="file" accept="image/*" data-bind="sharePhoto" hidden></label>
     <button class="btn small ghost" data-action="sharePhotoClear" id="sharePhotoClear" hidden>Remove photo</button>
   </div>`);
-  drawCard($('#shareCv'), card, null);
+  // Canvas text only uses a web font once it has loaded, so wait for Saira (it's cached, so this is quick).
+  document.fonts.load('italic 800 40px Saira').catch(() => {})
+    .then(() => drawCard($('#shareCv'), card, null));
 }
 
 function setSharePhoto(file) {
@@ -2315,22 +3030,27 @@ function setSharePhoto(file) {
   img.src = url;
 }
 
-const cssColor = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#3987e5';
-const streakFoot = () => { const s = weekStats().streak; return s > 1 ? `${s}-week streak` : ''; };
+// Share images: the stripe and logo dot are the day's colour (brand grey in Mono).
+const cardTint = c => (themeNow() === 'mono' ? '#6b7280' : getComputedStyle(document.documentElement).getPropertyValue(`--d${c}`).trim() || '#2f6bff');
+const streakNote = () => { const s = weekStats().streak; return s > 1 ? ` · ${s}-week streak` : ''; };
 const bigKg = v => (v >= 10000 ? `${fmt(Math.round(v / 100) / 10)} t` : `${fmt(v)} kg`);
 
+// A workout's picture: lifted, sets and records, then each exercise's best set with PRs tagged.
 function workoutCard(s) {
   const mins = Math.max(1, Math.round((new Date(s.date) - s.start) / 60000));
   const sets = s.entries.reduce((n, en) => n + en.sets.filter(st => st.done).length, 0);
+  const prNames = new Set((s.prs || []).map(p => p.name));
+  const rows = s.entries.map(en => {
+    const X = unitSrc(en), done = en.sets.filter(st => st.done && st.reps > 0);
+    if (!done.length) return null;
+    const top = done.reduce((a, b) => (b.reps > a.reps ? b : a));
+    const right = isBW(X) ? `${top.reps} ${repUnit(X)}` : `${wt(X, en.weight)} × ${top.reps}`;
+    return [en.name, right, prNames.has(en.name)];
+  }).filter(Boolean);
   return {
-    title: `${DAY_LABEL[s.day]} day`, sub: `${dLong(s.date)} · ${s.entries.length} exercises`, color: cssColor(`--${s.day}`),
-    stats: [[`${mins} min`, 'duration'], [bigKg(sessionVolume(s)), 'lifted'], [sets, 'sets']],
-    sections: [
-      { h: 'Personal records', items: (s.prs || []).slice(0, 4).map(p => [p.name, 'new best']) },
-      { h: 'Moving up next time', items: s.outcomes.filter(o => o.status === 'up').slice(0, 6).map(o => [o.name, `${fmt(o.from)} → ${wt(unitSrc(o), o.to)}`]) },
-      { h: 'Exercises', items: s.entries.slice(0, 8).map(en => [en.name, isBW(unitSrc(en)) ? `${en.sets.filter(st => st.done).length} sets` : wt(unitSrc(en), en.weight)]) },
-    ],
-    foot: streakFoot(),
+    title: slot(s.day).title, sub: `${dShort(s.date)} · ${mins} min${streakNote()}`, color: cardTint(slot(s.day).c),
+    stats: [[bigKg(sessionVolume(s)), 'lifted'], [sets, 'sets'], [(s.prs || []).length, 'records']],
+    listTitle: 'TOP SETS', rows,
   };
 }
 
@@ -2347,32 +3067,33 @@ function monthCard(off) {
   }).filter(Boolean).sort((a, b) => b.pct - a.pct);
   const ups = state.exercises.reduce((n, e) => n + e.log.filter(l => l.why === 'up' && inM(l.d)).length, 0);
   const prs = ss.flatMap(s => s.prs || []);
+  // The list: biggest gains first (tagged PR if that lift set a record this month), then any other records.
+  const prNames = new Set(prs.map(p => p.name));
+  const rows = gains.map(g => [g.e.name, `${fmt(g.start)} → ${wt(g.e, g.end)}`, prNames.has(g.e.name)]);
+  [...prNames].filter(nm => !gains.some(g => g.e.name === nm)).forEach(nm => rows.push([nm, 'new record', true]));
   return {
-    title: from.toLocaleDateString(undefined, { month: 'long' }), sub: `${from.getFullYear()} · month in review`, color: cssColor('--push'),
-    stats: [[ss.length, 'workouts'], [fmt(Math.round(ss.length / weeks * 10) / 10), 'a week'], [ups, 'increases'], [bigKg(ss.reduce((t, s) => t + sessionVolume(s), 0)), 'lifted']],
-    sections: [
-      { h: 'Biggest gains', items: gains.slice(0, 6).map(g => [g.e.name, `${fmt(g.start)} → ${wt(g.e, g.end)}`]) },
-      { h: `${prs.length} personal record${prs.length === 1 ? '' : 's'}`, items: prs.slice(0, 4).map(p => [p.name, 'new best']) },
-    ],
-    foot: streakFoot(),
+    title: from.toLocaleDateString(undefined, { month: 'long' }),
+    sub: `${from.getFullYear()} · ${fmt(Math.round(ss.length / weeks * 10) / 10)} a week · ${ups} increase${ups === 1 ? '' : 's'}${streakNote()}`, color: cardTint(1),
+    stats: [[ss.length, 'workouts'], [bigKg(ss.reduce((t, s) => t + sessionVolume(s), 0)), 'lifted'], [prs.length, 'records']],
+    listTitle: rows.length ? 'BIGGEST GAINS' : 'THIS MONTH', rows: rows.length ? rows : [['Keep training', 'gains show here', false]],
   };
 }
 
 // One row per set, for spreadsheets.
 function exportCSV() {
   const q = v => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v);
-  const rows = [['date', 'day', 'session', 'exercise', 'set', 'weight', 'unit', 'weight_logged_as', 'reps_or_seconds', 'amrap_set', 'done', 'energy', 'session_note']];
+  const rows = [['date', 'program', 'day', 'session', 'exercise', 'set', 'weight', 'unit', 'weight_logged_as', 'reps_or_seconds', 'amrap_set', 'done', 'energy', 'session_note']];
   for (const s of state.sessions) {
     for (const en of s.entries) {
       const X = unitSrc(en);
       en.sets.forEach((st, j) => rows.push([
-        s.date.slice(0, 10), DAY_LABEL[s.day], s.test ? 'AMRAP test' : 'Volume', en.name, j + 1,
+        s.date.slice(0, 10), PROGRAMS[s.program]?.name || PROGRAMS.ppl.name, dayLabel(s.day), s.test ? 'AMRAP test' : 'Volume', en.name, j + 1,
         isBW(X) ? '' : en.weight, isBW(X) ? repUnit(X) : unitOf(X), isBW(X) ? 'bodyweight' : isAssist(X) ? 'assistance' : loadOf(X),
         st.reps, en.amrap && j === en.sets.length - 1 ? 'yes' : '', st.done ? 'yes' : 'no', s.energy ?? '', s.note ?? '',
       ]));
     }
   }
-  shareFile(`ppl-workouts-${new Date().toISOString().slice(0, 10)}.csv`, rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv', 'PPL workouts');
+  shareFile(`zeed-workouts-${new Date().toISOString().slice(0, 10)}.csv`, rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv', 'Zeed workouts');
 }
 
 function backedUp() {
@@ -2389,9 +3110,9 @@ function importData(file) {
       const s = JSON.parse(reader.result);
       if (!Array.isArray(s.exercises) || !Array.isArray(s.sessions)) throw new Error('bad file');
       if (!confirm(`Replace everything on this phone with the backup (${s.sessions.length} workouts)?`)) return;
-      state = upgrade(s);
+      ready(upgrade(s));
       save(); render(); toast('Backup restored');
-    } catch (e) { toast('That file is not a PPL backup'); }
+    } catch (e) { toast('That file is not a Zeed backup'); }
   };
   reader.readAsText(file);
   $('#importFile').value = '';
@@ -2401,14 +3122,71 @@ function importData(file) {
 
 const actions = {
   tab: b => { ui.tab = b.dataset.tab; window.scrollTo(0, 0); render(); },
-  perWeek: b => { state.settings.perWeek = +b.dataset.n; save(); render(); },
+  setupProgram: b => {
+    state.settings.program = b.dataset.p;
+    state.settings.sessions = PROGRAMS[b.dataset.p].def;
+    ensurePlans();
+    save(); render();
+  },
+  setupSessions: b => { state.settings.sessions = +b.dataset.n; save(); render(); },
+  sessions: b => { state.settings.sessions = +b.dataset.n; save(); render(); toast(`${b.dataset.n} days a week`); },
   finishSetup: () => {
     const now = new Date();
-    state.exercises.filter(e => e.inPlan).forEach(e => { e.weight = Number(e.weight) || 0; e.log = [{ d: now.toISOString(), w: e.weight, why: 'start' }]; });
+    if (!state.settings.sessions) state.settings.sessions = prog().def;
+    programExercises().forEach(e => {
+      if (!isBW(e)) e.weight = Number(e.weight) || 0;
+      e.log = [{ d: now.toISOString(), w: levelOf(e), why: 'start' }];
+    });
     state.setupDone = true;
     save();
     navigator.storage?.persist?.();
     render();
+  },
+  // Program tab: preview a program before switching to it.
+  programSheet: b => openSheet(programSheetHtml(b.dataset.p)),
+  switchProgram: b => {
+    if (state.active) { toast('Finish or discard the current workout first'); return; }
+    snapshot();
+    const p = b.dataset.p;
+    state.settings.program = p;
+    state.settings.sessions = +b.dataset.n || PROGRAMS[p].def;
+    ensurePlans(p);
+    ui.day = null; ui.test = null; ui.progDay = null;
+    save(); closeSheet(); render();
+    toast(`Switched to ${PROGRAMS[p].name}. Weights and history kept.`, true);
+  },
+  resetPlan: b => {
+    snapshot();
+    delete state.plans[planKey(b.dataset.day)];
+    ensurePlans();
+    save(); render(); toast(`${dayLabel(b.dataset.day)} plan reset to the default`, true);
+  },
+  planMove: b => {
+    const ids = [...planIds(b.dataset.day)], i = ids.indexOf(b.dataset.id), j = i + Number(b.dataset.dir);
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    setPlan(b.dataset.day, ids); save(); render();
+  },
+  planRemove: b => {
+    snapshot();
+    setPlan(b.dataset.day, planIds(b.dataset.day).filter(id => id !== b.dataset.id));
+    save(); render(); toast(`Removed from ${dayLabel(b.dataset.day)}`, true);
+  },
+  planAddSheet: b => {
+    const day = b.dataset.day;
+    openSheet(`<h2>Add to ${slot(day).title}</h2><p class="sub">Adds it to this day's plan. You can still untick it before any session.</p>
+      ${librarySheet(day, new Set(planIds(day)), 'planAdd', `data-day="${day}"`)}`);
+  },
+  planAdd: b => {
+    const e = byId(b.dataset.id), day = b.dataset.day;
+    if (needsStart(e)) {
+      toast(`Enter a starting weight for ${e.name}`);
+      $(`[data-bind="pickW"][data-id="${e.id}"]`)?.focus();
+      return;
+    }
+    if (!e.log.length) e.log.push({ d: new Date().toISOString(), w: levelOf(e), why: 'start' });
+    setPlan(day, [...planIds(day), e.id]);
+    save(); closeSheet(); render(); toast(`${e.name} added to ${dayLabel(day)}`);
   },
   pickDay: b => { ui.day = b.dataset.day; ui.test = null; render(); },
   toggleTest: () => { const day = ui.day || nextDay(); ui.test = !(ui.test ?? testDue(day)); render(); },
@@ -2426,10 +3204,9 @@ const actions = {
       return;
     }
     const now = new Date().toISOString();
-    state.exercises.filter(e => e.day === day && !e.hidden).forEach(e => {
-      e.inPlan = ids.includes(e.id);
-      if (e.inPlan && !e.log.length) e.log.push({ d: now, w: levelOf(e), why: 'start' });
-    });
+    // Your ticks become this day's plan, in the order shown (plan first, then anything newly ticked).
+    setPlan(day, ids);
+    ids.map(byId).forEach(e => { if (!e.log.length) e.log.push({ d: now, w: levelOf(e), why: 'start' }); });
     closeSheet();
     startWorkout(day, ui.test ?? testDue(day), ids);
   },
@@ -2557,7 +3334,7 @@ const actions = {
   editSession: b => openSheet(editSessionHtml(state.sessions.find(s => s.id === b.dataset.id))),
   saveSession: b => {
     const s = state.sessions.find(x => x.id === b.dataset.id);
-    saveSession(s);
+    if (saveSession(s) === false) return;
     render();
     openSheet(sessionDetailHtml(s));
   },
@@ -2604,7 +3381,7 @@ const actions = {
   progDay: b => { ui.progDay = b.dataset.day; render(); },
   editEx: b => openSheet(editExHtml(byId(b.dataset.id))),
   addEx: () => {
-    const e = newExercise({ day: ui.progDay });
+    const e = newExercise({ region: 'Other' });
     state.exercises.push(e);
     save(); render();
     openSheet(editExHtml(e));
@@ -2612,11 +3389,14 @@ const actions = {
   },
   saveEx: b => {
     const e = byId(b.dataset.id);
+    // Ask about a big weight change before anything is changed, so saying no leaves the exercise as it was.
+    const newW = $('#fWeight') && $('#fWeight').value !== '' ? nonNeg($('#fWeight').value) : null;
+    const jump = newW !== null && newW !== e.weight && jumpWarning(e, e.weight || 0, newW);
+    if (jump && !confirm(jump)) return;
     const num = (id, min) => { const v = Number($(id).value); return isNaN(v) ? min : Math.max(min, v); };
-    const prog = $('#fProg').value, progChanged = prog !== progOf(e);
+    const pg = $('#fProg').value, progChanged = pg !== progOf(e);
     const oldReps = e.reps;
     e.name = $('#fName').value.trim() || 'Exercise';
-    e.day = $('#fDay').value;
     e.sets = Math.round(num('#fSets', 1));
     e.reps = Math.round(num('#fReps', 1));
     e.target = Math.round(num('#fTarget', 1));
@@ -2624,13 +3404,19 @@ const actions = {
     if ($('#fInc')) e.inc = num('#fInc', 0);
     e.amrap = $('#fAmrap').checked;
     e.rest = Number($('#fRest').value);
-    e.inPlan = $('#fPlan').checked;
+    // Which of the current program's days have it in their plan.
+    document.querySelectorAll('[data-plan-day]').forEach(c => {
+      const ids = planIds(c.dataset.planDay), has = ids.includes(e.id);
+      if (c.checked && !has) setPlan(c.dataset.planDay, [...ids, e.id]);
+      if (!c.checked && has) setPlan(c.dataset.planDay, ids.filter(id => id !== e.id));
+    });
+    if ($('#fRegion')) e.region = $('#fRegion').value;
     e.note = $('#fNote').value.trim();
     if ($('#fBar')) e.bar = $('#fBar').checked;
     if ($('#fMuscle')) e.muscles = $('#fMuscle').value ? P([$('#fMuscle').value]) : undefined;
     if (progChanged) {
       // A different kind of progression starts a fresh progress line from today's numbers.
-      e.prog = prog === 'weight' ? undefined : prog;
+      e.prog = pg === 'weight' ? undefined : pg;
       if (isBW(e)) e.weight = 0;
       e.log = [];
       setLevel(e, levelOf(e) ?? 0, 'start');
@@ -2651,9 +3437,8 @@ const actions = {
     const unit = $('#fUnit')?.value ?? unitOf(e), load = $('#fLoad')?.value ?? loadOf(e);
     const converted = !isBW(e) && (unit !== unitOf(e) || load !== loadOf(e));
     if (converted) convertExercise(e, { unit, load });
-    ui.progDay = e.day;
     save(); closeSheet(); render();
-    toast(converted ? `Saved. Now ${wt(e, e.weight)}, history converted.` : progChanged ? `Saved. ${e.name} now progresses by ${prog === 'weight' ? 'weight' : prog === 'time' ? 'hold time' : 'reps'}.` : 'Saved');
+    toast(converted ? `Saved. Now ${wt(e, e.weight)}, history converted.` : progChanged ? `Saved. ${e.name} now progresses by ${pg === 'weight' ? 'weight' : pg === 'time' ? 'hold time' : pg === 'assist' ? 'less assistance' : 'reps'}.` : 'Saved');
   },
   // Barbell ↔ dumbbell (or bodyweight ↔ weighted) switch, from a workout card, the picker or the exercise editor.
   variant: b => {
@@ -2661,7 +3446,6 @@ const actions = {
     const en = ctx === 'card' ? a.entries[b.dataset.e] : null;
     if (en?.sets.some(s => s.done) && !confirm(`Switch to ${variantOf(ex).name}? The sets you've ticked for ${en.name} today will be removed.`)) return;
     const from = en ? (isBW(en) ? en.reps : en.weight) : levelOf(ex);
-    if (ctx === 'card') ex.inPlan = true; // you're doing it today, so keep it in the plan
     const { to, w, estimated } = switchVariant(ex, from);
     if (ctx === 'card') {
       const ne = makeEntry(to, a.test);
@@ -2671,7 +3455,7 @@ const actions = {
     } else if (ctx === 'pick') {
       // Swap just this row so other ticks in the picker are kept.
       const row = b.closest('.pick-row'), ticked = $('input[type=checkbox]', row).checked;
-      row.outerHTML = pickRow(to);
+      row.outerHTML = pickRow(to, $('#pickGo').dataset.day, ticked);
       $(`[data-bind="pickToggle"][data-id="${to.id}"]`).checked = ticked;
       updatePicker();
     } else {
@@ -2699,17 +3483,9 @@ const actions = {
     const e = byId(b.dataset.id);
     snapshot();
     state.exercises = state.exercises.filter(x => x.id !== e.id);
+    for (const k of Object.keys(state.plans)) state.plans[k] = state.plans[k].filter(id => id !== e.id);
     save(); closeSheet(); render();
     toast(`Deleted ${e.name}. Past workouts stay in History.`, true);
-  },
-  move: b => {
-    const e = byId(b.dataset.id);
-    const same = state.exercises.filter(x => x.day === e.day && !x.hidden);
-    const other = same[same.indexOf(e) + Number(b.dataset.dir)];
-    if (!other) return;
-    const ia = state.exercises.indexOf(e), ib = state.exercises.indexOf(other);
-    [state.exercises[ia], state.exercises[ib]] = [state.exercises[ib], state.exercises[ia]];
-    save(); render();
   },
   pickExRow: b => { ui.exId = b.dataset.id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   howProgress: (b, e) => { e.preventDefault(); openSheet(howHtml()); },
@@ -2717,15 +3493,21 @@ const actions = {
   csv: () => exportCSV(),
   shareWorkout: b => {
     const s = state.sessions.find(x => x.id === b.dataset.id);
-    openShare(workoutCard(s), `ppl-${s.day}-${s.date.slice(0, 10)}.png`);
+    openShare(workoutCard(s), `zeed-${s.day}-${s.date.slice(0, 10)}.png`);
   },
-  shareMonth: () => openShare(monthCard(ui.calOffset || 0), 'ppl-month.png'),
+  shareMonth: () => openShare(monthCard(ui.calOffset || 0), 'zeed-month.png'),
   sharePhotoClear: () => { share.photo = null; drawCard($('#shareCv'), share.card, null); $('#sharePhotoClear').hidden = true; },
   shareSend: async () => {
     const blob = await new Promise(res => $('#shareCv').toBlob(res, 'image/png'));
     shareFile(share.name, blob, 'image/png', share.card.title);
   },
   goalSheet: b => openSheet(goalSheetHtml(b.dataset.id)),
+  badgeSheet: b => {
+    state.badgesSeen = [...new Set([...(state.badgesSeen || []), b.dataset.id])]; save();
+    openSheet(badgeSheetHtml(b.dataset.id));
+    b.classList.remove('fresh');
+  },
+  goalPick: b => { $('#gTarget').value = b.dataset.t; $('#gBy').value = b.dataset.by; updateGoalCheck(); },
   saveGoal: () => {
     const ex = byId($('#gEx').value), target = Number($('#gTarget').value), by = $('#gBy').value;
     if (!(target > 0) || !by) { toast('Enter a target and a date'); return; }
@@ -2774,7 +3556,7 @@ const actions = {
   reset: () => {
     if (!confirm('Erase all exercises, weights and workout history on this phone?')) return;
     if (!confirm('Really erase everything? This cannot be undone. Export a backup first if unsure.')) return;
-    state = fresh(); save(); ui.tab = 'today'; render();
+    ready(fresh()); save(); ui.tab = 'today'; render();
   },
 };
 
@@ -2787,8 +3569,13 @@ document.addEventListener('click', e => {
 
 document.addEventListener('input', e => {
   const t = e.target, bind = t.dataset.bind;
-  if (bind === 'setupW' || bind === 'pickW') { byId(t.dataset.id).weight = t.value === '' ? null : Number(t.value); save(); }
+  if (bind === 'setupW' || bind === 'pickW') {
+    if (Number(t.value) < 0) t.value = 0;
+    byId(t.dataset.id).weight = t.value === '' ? null : nonNeg(t.value); save();
+  }
   else if (bind === 'sessNote') { state.active.note = t.value.trim(); save(); }
+  else if (bind === 'goalCheck') updateGoalCheck();
+  else if (bind === 'profName') { state.profile.name = t.value.trim() || undefined; save(); const h = $('.profile-head h2'); if (h) h.textContent = state.profile.name || 'Your profile'; }
   else if (bind === 'pickReps' && Number(t.value) > 0) {
     const e = byId(t.dataset.id);
     e.reps = Math.round(Number(t.value));
@@ -2797,7 +3584,8 @@ document.addEventListener('input', e => {
   }
   else if (bind === 'enW') {
     const en = state.active.entries[t.dataset.e];
-    en.weight = Number(t.value) || 0;
+    if (Number(t.value) < 0) t.value = 0;
+    en.weight = nonNeg(t.value);
     const g = $(`#goal-${t.dataset.e}`);
     if (g) g.innerHTML = goalHtml(en);
     const cv = $(`#conv-${t.dataset.e}`);
@@ -2806,19 +3594,42 @@ document.addEventListener('input', e => {
     if (pl) pl.innerHTML = platesHtml(en, en.weight);
     save();
   } else if (bind === 'setR') {
-    state.active.entries[t.dataset.e].sets[t.dataset.s].reps = t.value === '' ? '' : Number(t.value);
+    if (Number(t.value) < 0) t.value = 0;
+    state.active.entries[t.dataset.e].sets[t.dataset.s].reps = t.value === '' ? '' : nonNeg(t.value);
     save();
   }
 });
 
+// Weight boxes remember their value when tapped, so a big jump can be checked (and undone) once you leave the box.
+const WEIGHT_BINDS = ['enW', 'pickW', 'setupW'];
+document.addEventListener('focusin', e => { if (WEIGHT_BINDS.includes(e.target.dataset?.bind)) e.target.dataset.before = e.target.value; });
+
 document.addEventListener('change', e => {
   const t = e.target, bind = t.dataset.bind;
-  if (bind === 'setR' && state.active.entries[t.dataset.e].sets[t.dataset.s].done) render();
+  if (WEIGHT_BINDS.includes(bind)) {
+    const x = bind === 'enW' ? unitSrc(state.active.entries[t.dataset.e]) : byId(t.dataset.id);
+    const msg = x && jumpWarning(x, Number(t.dataset.before) || 0, Number(t.value));
+    if (msg && !confirm(msg)) { t.value = t.dataset.before ?? ''; t.dispatchEvent(new Event('input', { bubbles: true })); }
+    t.dataset.before = t.value;
+  } else if (bind === 'setR' && state.active.entries[t.dataset.e].sets[t.dataset.s].done) render();
   else if (bind === 'pickEx') { ui.exId = t.value; render(); }
   else if (bind === 'rest') { state.settings.rest = t.value === 'auto' ? 'auto' : Number(t.value); save(); }
   else if (bind === 'deloadAfter' || bind === 'deloadPct' || bind === 'deloadEvery' || bind === 'bar') { state.settings[bind] = Number(t.value); save(); }
   else if (bind === 'pickToggle') updatePicker();
   else if (bind === 'goalEx') openSheet(goalSheetHtml(t.value));
+  else if (bind === 'profAge' || bind === 'profExp' || bind === 'profSex') {
+    // Details about you, from the goal sheet, Profile or Settings: save them, then refresh what depends on them.
+    if (bind === 'profAge') { const a = Math.round(Number(t.value)); state.profile.age = a >= 13 && a <= 99 ? a : undefined; }
+    else if (bind === 'profExp') state.profile.exp = t.value === '' ? undefined : Number(t.value);
+    else state.settings.standards = t.value || undefined;
+    save();
+    if ($('#gPlan')) {
+      // In the goal sheet, keep the details panel open while the suggestions and verdict update.
+      $('#gPlan').innerHTML = goalPlanHtml(byId($('#gEx').value));
+      $('#gPlan details')?.setAttribute('open', '');
+      updateGoalCheck();
+    } else if (ui.tab === 'profile') render();
+  }
   else if (bind === 'theme') { state.settings.theme = t.value; save(); applyTheme(); }
   else if (bind === 'awake') { state.settings.awake = t.value === 'on'; save(); keepAwake(); }
   else if (bind === 'progression') { state.settings.progression = t.value; save(); }
@@ -2839,7 +3650,17 @@ window.addEventListener('resize', () => {
 if (state.active?.restEnd && Date.now() - state.active.restEnd < 600e3) runRest(state.active.restEnd);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // When a new version takes over, reload once so you're not left on the old screen (never mid-workout).
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !state.active) location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then(reg => {
+      reg.update();
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update(); });
+    })
+    .catch(() => {});
 }
 
 render();

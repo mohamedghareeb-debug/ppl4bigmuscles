@@ -205,7 +205,7 @@ main {
 /* tab bar */
 .tabbar {
   position: fixed; z-index: 5; left: 0; right: 0; bottom: 0;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -473,7 +473,7 @@ table.lifts td:first-child { display: flex; align-items: center; gap: 8px; }
 #toast button { border: 0; background: transparent; color: var(--accent); font-weight: 750; padding: 2px 4px; }
 
 @media (min-width: 520px) {
-  .tiles { grid-template-columns: repeat(4, 1fr); }
+  .tiles { grid-template-columns: repeat(5, 1fr); }
 }
 
 /* ---------- themes and day colours ---------- */
@@ -487,8 +487,6 @@ table.lifts td:first-child { display: flex; align-items: center; gap: 8px; }
 :root { --cardio: #6250d6; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cardio: #9085e9; } }
 :root[data-theme="dark"], :root[data-theme="black"] { --cardio: #9085e9; }
-body[data-day="pull"] { --accent: var(--pull); }
-body[data-day="legs"] { --accent: var(--legs); }
 
 /* ---------- home tiles ---------- */
 .home { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -614,14 +612,176 @@ details.more table { margin-top: 12px; }
 [data-theme="focus"] .wt-box { font-size: 22px; }
 [data-theme="focus"] .set .reps input { font-size: 20px; }
 
-/* Vivid: dark, with the day's colour everywhere */
+
+.share-cv { width: 100%; height: auto; border-radius: 16px; margin-top: 12px; display: block; }
+
+/* ---------- program day colours ----------
+   Five day colours, from the categorical palette in fixed order: d1 blue, d2 orange, d3 aqua, d4 yellow, d5 magenta.
+   d1–d3 reuse each theme's push/pull/legs values; d4 and d5 get light and dark steps of their own. */
+:root { --d1: var(--push); --d2: var(--pull); --d3: var(--legs); --d4: #eda100; --d5: #e87ba4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --d4: #c98500; --d5: #d55181; } }
+:root[data-theme="dark"], :root[data-theme="black"], :root[data-theme="focus"] { --d4: #c98500; --d5: #d55181; }
+.dot.c1 { background: var(--d1); } .dot.c2 { background: var(--d2); } .dot.c3 { background: var(--d3); }
+.dot.c4 { background: var(--d4); } .dot.c5 { background: var(--d5); }
+
+/* day switcher with 4–5 days */
+.seg.many button { font-size: 13px; padding: 9px 2px; gap: 4px; flex-direction: column; }
+.seg.many button small { display: none; }
+.seg.many .dot { width: 8px; height: 8px; }
+
+/* program cards */
+.prog-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.prog-card {
+  border: 1.5px solid transparent; background: var(--surface); border-radius: 16px; padding: 12px; text-align: left;
+  display: flex; flex-direction: column; gap: 3px; box-shadow: var(--shadow); color: var(--text); min-width: 0;
+}
+.prog-card.on { border-color: var(--accent); }
+.prog-card b { font-size: 15px; }
+.prog-card small { font-size: 12px; color: var(--text-2); }
+.prog-card small.muted { color: var(--muted); }
+.prog-days { display: flex; gap: 4px; margin-bottom: 4px; }
+.prog-days i { width: 18px; height: 6px; border-radius: 3px; }
+.prog-days.big i { width: 24px; height: 8px; border-radius: 4px; }
+.card .prog-grid .prog-card { background: var(--surface-2); box-shadow: none; }
+
+/* plan editor and library */
+.mvs { display: flex; gap: 6px; }
+.exlist li { grid-template-columns: 1fr auto; }
+details.lib { margin-top: 4px; }
+details.lib:first-of-type { border-top: 0; }
+details.lib summary small { font-weight: 500; margin-left: 6px; }
+details.lib .exlist { margin-top: 6px; }
+.pick-more { margin-top: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 14px; font-weight: 600; color: var(--text-2); }
+.chip input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
+.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+/* ---------- Zeed neutral base ----------
+   Black, white and neutral greys (#0F1113, #2A2C30, #6B7280, #F7F7F5). The Mono theme uses this as is, with program
+   days told apart by a grey scale; the default looks add day colours on top (next section). Red is only for delete. */
+:root {
+  --bg: #f7f7f5; --surface: #ffffff; --surface-2: #ececea; --line: #dcdcd9; --grid: #e7e7e4;
+  --text: #0f1113; --text-2: #4a4d55; --muted: #6b7280;
+  --accent: #0f1113; --on-accent: #f7f7f5; --hero: #0f1113; --on-hero: #f7f7f5;
+  --good: #0f1113; --good-bg: #ececea; --warn: #0f1113; --warn-bg: #ececea; --cardio: #7b818b;
+  --push: #0f1113; --pull: #4a4d55; --legs: #7b818b;
+  --d1: #0f1113; --d2: #4a4d55; --d3: #7b818b; --d4: #a3a8b0; --d5: #c8cbd0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]), :root[data-theme="mono"] {
+    --bg: #0f1113; --surface: #1a1c1f; --surface-2: #2a2c30; --line: #33363b; --grid: #26282c;
+    --text: #f7f7f5; --text-2: #c4c6ca; --muted: #8b9099;
+    --accent: #f7f7f5; --on-accent: #0f1113; --hero: #2a2c30; --on-hero: #f7f7f5;
+    --good: #f7f7f5; --good-bg: #2a2c30; --warn: #f7f7f5; --warn-bg: #2a2c30; --cardio: #9097a1;
+    --push: #f7f7f5; --pull: #c4c6ca; --legs: #9097a1;
+    --d1: #f7f7f5; --d2: #c4c6ca; --d3: #9097a1; --d4: #6b7280; --d5: #4a4d55;
+  }
+}
+:root[data-theme="dark"], :root[data-theme="focus"], :root[data-theme="pure"] {
+  --bg: #0f1113; --surface: #1a1c1f; --surface-2: #2a2c30; --line: #33363b; --grid: #26282c;
+  --text: #f7f7f5; --text-2: #c4c6ca; --muted: #8b9099;
+  --accent: #f7f7f5; --on-accent: #0f1113; --hero: #2a2c30; --on-hero: #f7f7f5;
+  --good: #f7f7f5; --good-bg: #2a2c30; --warn: #f7f7f5; --warn-bg: #2a2c30; --cardio: #9097a1;
+  --push: #f7f7f5; --pull: #c4c6ca; --legs: #9097a1;
+  --d1: #f7f7f5; --d2: #c4c6ca; --d3: #9097a1; --d4: #6b7280; --d5: #4a4d55;
+}
+:root[data-theme="focus"], :root[data-theme="pure"] { --bg: #000000; --surface: #101113; --surface-2: #1c1d20; --line: #2a2b2f; --grid: #1f2023; }
+.hero { background: var(--hero); color: var(--on-hero); }
+.hero .btn { background: #f7f7f5; color: #0f1113; }
+.hero .btn svg { fill: #0f1113; }
+.set.done .check, #restBar.go { color: var(--bg); }
+:root[data-theme="pure"] { color-scheme: dark; }
+
+/* ---------- Day colours (the default look) ----------
+   System, Light, Dark, Black and Focus sit on the neutral base above, and the whole app takes on the colour of the
+   day you're on: buttons, ring, ticks, active tab, the strip on the workout card and the dot in the logo. Mono keeps
+   everything black and white; Colour, Vivid and Soft (below) use their own palettes. */
+:root { --on-d1: #ffffff; --on-d2: #ffffff; --on-d3: #ffffff; --on-d4: #0f1113; --on-d5: #0f1113; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]), :root[data-theme="mono"] { --on-d1: #0f1113; --on-d2: #0f1113; --on-d3: #0f1113; --on-d4: #ffffff; --on-d5: #ffffff; }
+}
+:root[data-theme="dark"], :root[data-theme="focus"], :root[data-theme="pure"] { --on-d1: #0f1113; --on-d2: #0f1113; --on-d3: #0f1113; --on-d4: #ffffff; --on-d5: #ffffff; }
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) {
+  --d1: #2f6bff; --d2: #ff5a1f; --d3: #b8e62e; --d4: #ff3d8b; --d5: #8b5cf6;
+  --on-d1: #ffffff; --on-d2: #ffffff; --on-d3: #0f1113; --on-d4: #ffffff; --on-d5: #ffffff;
+  --push: var(--d1); --pull: var(--d2); --legs: var(--d3);
+}
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) body { --accent: var(--d1); --on-accent: var(--on-d1); --good: var(--d1); }
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) body[data-c="2"] { --accent: var(--d2); --on-accent: var(--on-d2); --good: var(--d2); }
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) body[data-c="3"] { --accent: var(--d3); --on-accent: var(--on-d3); --good: var(--d3); }
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) body[data-c="4"] { --accent: var(--d4); --on-accent: var(--on-d4); --good: var(--d4); }
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) body[data-c="5"] { --accent: var(--d5); --on-accent: var(--on-d5); --good: var(--d5); }
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) .hero .btn { background: var(--accent); color: var(--on-accent); }
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) .hero .btn svg { fill: var(--on-accent); }
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) :is(.set.done .check, #restBar.go) { color: var(--on-accent); }
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) .hero { position: relative; overflow: hidden; }
+:root:is(:not([data-theme]), [data-theme="light"], [data-theme="dark"], [data-theme="pure"], [data-theme="focus"]) .hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--accent); }
+/* Lime is too light for text on white, so lime-coloured text uses a deeper shade in light mode. */
+:root[data-theme="light"] body[data-c="3"], :root:not([data-theme]) body[data-c="3"] { --accent-ink: #5f7d00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) body[data-c="3"] { --accent-ink: var(--accent); } }
+.tabbar button.on { color: var(--accent-ink, var(--accent)); }
+
+/* Shared by every theme: the logo's dot is the accent colour, workout days in the calendar are tinted with their
+   day colour, and the day buttons are tinted with theirs (solid when picked) in place of dots. */
+.topbar .mark circle { fill: var(--accent); }
+.cal-d.has:has(.dot.c1) { background: color-mix(in srgb, var(--d1) 24%, var(--surface)); }
+.cal-d.has:has(.dot.c2) { background: color-mix(in srgb, var(--d2) 24%, var(--surface)); }
+.cal-d.has:has(.dot.c3) { background: color-mix(in srgb, var(--d3) 24%, var(--surface)); }
+.cal-d.has:has(.dot.c4) { background: color-mix(in srgb, var(--d4) 24%, var(--surface)); }
+.cal-d.has:has(.dot.c5) { background: color-mix(in srgb, var(--d5) 24%, var(--surface)); }
+.seg.days button { background: color-mix(in srgb, var(--dc) 16%, var(--surface)); color: var(--text); box-shadow: none; }
+.seg.days button.on { background: var(--dc); color: var(--dco); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.seg.days button.on small { color: inherit; opacity: .75; }
+.seg.days .dot { display: none; }
+
+/* ---------- Colour themes (optional) ----------
+   Colour follows the phone's light/dark setting with the original blue accent and coloured program days.
+   Vivid is dark with the day's colour everywhere; Soft is light, rounded and gently tinted. */
+:root[data-theme="color"] {
+  color-scheme: light;
+  --bg: #f4f4f2; --surface: #ffffff; --surface-2: #ecebe8; --line: #dddcd7; --grid: #e8e7e3;
+  --text: #0b0b0b; --text-2: #52514e; --muted: #8a8984; --accent: #2a78d6; --on-accent: #ffffff;
+  --push: #2a78d6; --pull: #eb6834; --legs: #1baf7a; --cardio: #6250d6; --d4: #eda100; --d5: #e87ba4;
+  --good: #1d7f45; --good-bg: #e3f3e8; --warn: #9a5b00; --warn-bg: #fbefd9; --danger: #c43c3b;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="color"] {
+    color-scheme: dark;
+    --bg: #111214; --surface: #1b1c1f; --surface-2: #26272b; --line: #313237; --grid: #2a2b30;
+    --text: #f0efec; --text-2: #c3c2b7; --muted: #8e8d87; --accent: #3987e5; --on-accent: #ffffff;
+    --push: #3987e5; --pull: #d95926; --legs: #199e70; --cardio: #9085e9; --d4: #c98500; --d5: #d55181;
+    --good: #5cc98a; --good-bg: #1c3226; --warn: #e6a640; --warn-bg: #3a2d16; --danger: #ef6b6a; --shadow: none;
+  }
+}
 :root[data-theme="vivid"] {
   color-scheme: dark;
   --bg: #0f1013; --surface: #1b1c20; --surface-2: #27282d; --line: #33343a; --grid: #2a2b30;
   --text: #f4f3f0; --text-2: #c9c8be; --muted: #918f88; --accent: #4b93ee; --on-accent: #ffffff;
-  --push: #4b93ee; --pull: #f0703a; --legs: #22b683; --cardio: #a79df0;
+  --push: #4b93ee; --pull: #f0703a; --legs: #22b683; --cardio: #a79df0; --d4: #f0b24a; --d5: #e46a96;
   --good: #5cc98a; --good-bg: #1c3226; --warn: #f0b24a; --warn-bg: #3a2d16; --danger: #ef6b6a; --shadow: none;
 }
+:root[data-theme="soft"] {
+  color-scheme: light;
+  --bg: #f6f3ee; --surface: #ffffff; --surface-2: #f0ece5; --line: #e2ddd3; --grid: #ebe7df;
+  --text: #1c1b19; --text-2: #5c5a54; --muted: #8f8c84; --accent: #2a78d6; --on-accent: #ffffff;
+  --push: #2a78d6; --pull: #e0672f; --legs: #17976a; --cardio: #6250d6; --d4: #eda100; --d5: #e87ba4;
+  --good: #1d7f45; --good-bg: #e3f3e8; --warn: #9a5b00; --warn-bg: #fbefd9; --danger: #c43c3b;
+  --shadow: 0 1px 2px rgba(60, 40, 10, .05), 0 6px 20px rgba(60, 40, 10, .06); --radius: 24px;
+}
+:root[data-theme="color"], :root[data-theme="vivid"], :root[data-theme="soft"] { --d1: var(--push); --d2: var(--pull); --d3: var(--legs); }
+:is([data-theme="color"], [data-theme="vivid"], [data-theme="soft"]) body[data-c="2"] { --accent: var(--d2); }
+:is([data-theme="color"], [data-theme="vivid"], [data-theme="soft"]) body[data-c="3"] { --accent: var(--d3); }
+:is([data-theme="color"], [data-theme="vivid"], [data-theme="soft"]) body[data-c="4"] { --accent: var(--d4); --on-accent: #1c1b19; }
+:is([data-theme="color"], [data-theme="vivid"], [data-theme="soft"]) body[data-c="5"] { --accent: var(--d5); }
+:is([data-theme="color"], [data-theme="vivid"]) .hero { background: var(--accent); color: var(--on-accent); }
+:is([data-theme="color"], [data-theme="vivid"]) .hero .btn { background: #fff; color: #111; }
+:is([data-theme="color"], [data-theme="vivid"]) .hero .btn svg { fill: var(--accent); }
+:is([data-theme="color"], [data-theme="vivid"]) body[data-c="4"] .hero .btn.quiet { color: #1c1b19; background: rgba(255,255,255,.35); }
+:is([data-theme="color"], [data-theme="vivid"]) body[data-c="4"] .hero .pill { color: #1c1b19; border-color: rgba(0,0,0,.25); }
+:is([data-theme="color"], [data-theme="vivid"], [data-theme="soft"]) .set.done .check,
+:is([data-theme="color"], [data-theme="vivid"], [data-theme="soft"]) #restBar.go { color: #fff; }
 [data-theme="vivid"] .topbar h1 { color: var(--accent); }
 [data-theme="vivid"] .tl { background: color-mix(in srgb, var(--accent) 13%, var(--surface)); }
 [data-theme="vivid"] .card.ex { border-top: 3px solid var(--accent); }
@@ -629,16 +789,6 @@ details.more table { margin-top: 12px; }
 [data-theme="vivid"] .set.amrap { background: color-mix(in srgb, var(--accent) 26%, var(--surface-2)); }
 [data-theme="vivid"] .tabbar button.on { color: var(--accent); }
 [data-theme="vivid"] .ring circle { stroke: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); }
-
-/* Soft: light, rounded, gentle tints */
-:root[data-theme="soft"] {
-  color-scheme: light;
-  --bg: #f6f3ee; --surface: #ffffff; --surface-2: #f0ece5; --line: #e2ddd3; --grid: #ebe7df;
-  --text: #1c1b19; --text-2: #5c5a54; --muted: #8f8c84; --accent: #2a78d6; --on-accent: #ffffff;
-  --push: #2a78d6; --pull: #e0672f; --legs: #17976a; --cardio: #6250d6;
-  --good: #1d7f45; --good-bg: #e3f3e8; --warn: #9a5b00; --warn-bg: #fbefd9; --danger: #c43c3b;
-  --shadow: 0 1px 2px rgba(60, 40, 10, .05), 0 6px 20px rgba(60, 40, 10, .06); --radius: 24px;
-}
 [data-theme="soft"] .hero { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--text); border-radius: 28px; }
 [data-theme="soft"] .hero h2 { color: color-mix(in srgb, var(--accent) 80%, #000); }
 [data-theme="soft"] .hero .pill { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: color-mix(in srgb, var(--accent) 80%, #000); background: transparent; }
@@ -651,4 +801,104 @@ details.more table { margin-top: 12px; }
 [data-theme="soft"] .check { border-radius: 50%; width: 42px; }
 [data-theme="soft"] .set.amrap { background: color-mix(in srgb, var(--accent) 13%, var(--surface)); }
 
-.share-cv { width: 100%; height: auto; border-radius: 16px; margin-top: 12px; display: block; }
+/* ---------- Zeed mark ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mark { fill: currentColor; display: block; flex: none; }
+.topbar .mark { width: 26px; height: 27px; color: var(--text); }
+.brand { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 8px 0 18px; text-align: center; }
+.brand .mark.big { width: 76px; height: 80px; color: var(--text); margin-bottom: 6px; }
+.brand b { font-size: 30px; font-weight: 800; font-style: italic; letter-spacing: -.5px; }
+.brand small { color: var(--muted); font-size: 14px; }
+
+/* ---------- Brand type ----------
+   Saira ExtraBold Italic for brand moments: screen titles, the Zeed wordmark, the workout card title
+   and big numbers. Everything else stays in the phone's own font for easy reading. Licence: fonts/OFL.txt. */
+@font-face { font-family: "Saira"; src: url("fonts/saira-800-italic.woff2") format("woff2"); font-weight: 800; font-style: italic; font-display: swap; }
+:root { --brand-font: "Saira", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.topbar h1, .hero h2, .brand b { font-family: var(--brand-font); font-weight: 800; font-style: italic; letter-spacing: -.02em; }
+.topbar h1 { font-size: 28px; }
+.hero h2 { font-size: 25px; }
+.tile b, .headline b, .tl b, .stats3 b, #restBar b { font-family: var(--brand-font); font-weight: 800; font-style: italic; letter-spacing: 0; }
+
+/* ---------- goal planner ---------- */
+.gplan { margin: 4px 0 6px; }
+.gplan .hint b { color: var(--text); }
+.hint.small { font-size: 12px; }
+.gsugg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.gsugg button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+.gsugg button:active { transform: scale(.98); }
+.gsugg b { font-family: var(--brand-font); font-weight: 800; font-size: 17px; }
+.gsugg small { color: var(--muted); font-size: 12px; }
+.gmore { margin: 8px 0 4px; }
+.gmore summary { font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.gcheck { margin: 2px 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); }
+.gcheck p { margin: 6px 0 0; font-size: 14px; }
+
+/* Confetti pieces can drift past the sheet's edge; never let them make the sheet scroll sideways. */
+.panel { overflow-x: hidden; }
+
+/* ---------- Profile and Settings ---------- */
+.topbar .mark { cursor: pointer; }
+.profile-head { position: relative; text-align: center; padding-top: 22px; }
+.profile-head .mark.big { width: 56px; height: 58px; margin: 0 auto 8px; color: var(--text); }
+.profile-head h2 { font-family: var(--brand-font); font-weight: 800; font-style: italic; letter-spacing: -.02em; }
+.profile-head .sub { margin-top: 2px; }
+.gear { position: absolute; top: 12px; right: 12px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.gear svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
+.pstats b { display: block; font-family: var(--brand-font); font-weight: 800; font-size: 22px; }
+.pstats small { color: var(--muted); font-size: 12px; }
+.bgroup { margin: 14px 0 8px; font-size: 13px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.badge { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 12px 6px; border-radius: 14px; background: var(--surface-2); opacity: .55; }
+.badge.on { opacity: 1; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.badge .bic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--muted); }
+.badge.on .bic { background: var(--accent); color: var(--on-accent); }
+.badge .bic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.badge b { font-size: 13px; line-height: 1.2; }
+.badge small { font-size: 11px; color: var(--muted); line-height: 1.2; }
+.lift { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.lift:last-of-type { border-bottom: 0; }
+.lift small { display: block; color: var(--muted); font-size: 12px; }
+.lift-n { text-align: right; }
+.lift-n b { font-family: var(--brand-font); font-weight: 800; font-size: 18px; }
+.back { margin: 0 0 10px; padding-left: 4px; }
+.pstats.bw3 { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 10px 0 6px; text-align: center; }
+.pstats.bw3 b { font-size: 19px; }
+
+/* ---------- share preview card ---------- */
+.share-cta { display: flex; align-items: center; gap: 14px; width: 100%; margin: 14px 0; padding: 12px; border: 0; border-radius: 18px; text-align: left; cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--text); }
+.share-cta:active { transform: scale(.99); }
+.share-cta canvas { width: 104px; height: 104px; flex: none; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.share-cta b { display: block; font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 18px; }
+.share-cta small { display: block; color: var(--text-2); font-size: 13px; margin-top: 2px; line-height: 1.35; }
+.share-cta em { display: inline-block; margin-top: 8px; padding: 7px 14px; border-radius: 999px; font-style: normal; font-weight: 700; font-size: 14px; background: var(--accent); color: var(--on-accent); }
+
+/* ---------- badges (styled) ---------- */
+.badge { border: 0; font: inherit; color: var(--text); cursor: pointer; opacity: 1; background: var(--surface-2); padding: 12px 4px 10px; position: relative; overflow: hidden; }
+.badge.on { background: var(--surface-2); }
+.badge:not(.on) b { color: var(--text-2); }
+.badge .bsvg { display: block; margin: 0 auto 2px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.18)); }
+.badge .bsvg.locked { color: var(--text); filter: none; }
+.badge:active { transform: scale(.97); }
+/* An earned badge you haven't opened yet gets a slow shine across it. */
+.badge.fresh::after, .nb::after { content: ""; position: absolute; inset: -40% -60%; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); animation: shine 2.4s ease-in-out infinite; pointer-events: none; }
+.badge.fresh { box-shadow: inset 0 0 0 2px var(--accent); }
+@keyframes shine { 0% { transform: translateX(-60%); } 55%, 100% { transform: translateX(60%); } }
+/* New badges on the workout-done screen pop in one after another. */
+.new-badges { margin: 12px 0; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); text-align: center; }
+.new-badges h3 { font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 19px; }
+.nb-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.nb { position: relative; overflow: hidden; border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 104px; padding: 4px; border-radius: 14px; animation: pop .7s cubic-bezier(.2,1.6,.4,1) both; }
+.nb:nth-child(2) { animation-delay: .15s; } .nb:nth-child(3) { animation-delay: .3s; } .nb:nth-child(4) { animation-delay: .45s; }
+.nb b { font-size: 13px; line-height: 1.2; }
+.nb .bsvg { filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
+@keyframes pop { 0% { transform: scale(.2) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.08) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+.badge-detail { text-align: center; padding-top: 6px; }
+.badge-detail .bsvg { margin: 0 auto 6px; filter: drop-shadow(0 8px 18px rgba(0,0,0,.25)); }
+.badge-detail.on .bsvg { animation: pop .7s cubic-bezier(.2,1.6,.4,1) both; }
+.badge-detail .bsvg.locked { color: var(--text); }
+.badge-detail h2 { font-family: var(--brand-font); font-weight: 800; font-style: italic; }
+.badge-detail .lvlbar { margin: 12px auto 4px; max-width: 280px; }
+@media (prefers-reduced-motion: reduce) { .nb, .badge-detail.on .bsvg { animation: none; } .badge.fresh::after, .nb::after { animation: none; display: none; } }

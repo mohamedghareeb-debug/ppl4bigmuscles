@@ -1,123 +1,127 @@
-# PPL Overload
+# Zeed
 
-A push / pull / legs workout tracker built around AMRAP-based progressive overload. It's a web app you install on your iPhone's home screen. It runs full screen, works offline and keeps all data on the phone.
+*A little more every day.*
 
-## How the program works
+Zeed is a strength training tracker built around AMRAP-based progressive overload. *Zeed* (زيد) means "add more" in Arabic, and that's the whole idea: each session, add a little more. It installs on your iPhone's home screen, runs full screen, works offline and keeps all your data on your phone.
+
+## Getting started
+
+1. Open Zeed in **Safari** on your iPhone.
+2. Tap **Share → Add to Home Screen**.
+3. Open it from the new icon from then on. The home-screen app keeps its own data, separate from Safari.
+
+The first launch walks you through how Zeed works, then you pick a program and set your starting weights.
+
+## Programs
+
+| Program | Days | Days a week | Each muscle |
+|---|---|---|---|
+| Push/Pull/Legs | Push · Pull · Legs | 3 or 6 | 1× or 2× a week |
+| Upper/Lower | Upper · Lower | 2 or 4 | 1× or 2× |
+| Full body | Full A · Full B (alternating) | 2 or 3 | 2× or 3× |
+| Arnold split | Chest & back · Shoulders & arms · Legs | 3 or 6 | 1× or 2× |
+| Bro split | Chest · Back · Shoulders · Arms · Legs | 5 | 1× |
+
+- **Change program any time** under **Program → Change program**, which previews each program's days and exercises first.
+- **Weights belong to the exercise, plans belong to the program.** Switching keeps every weight, record, goal and workout, and each program keeps its own plans, so switching back picks up where you left off.
+- **Rotation:** Today suggests the next day in the rotation. The first time a day comes up in a week is its AMRAP test; a repeat that week is a volume day. You can switch any session with the badge on Today.
+- **Recommended lifts:** each day marks its big lifts (bench, squat or deadlift), and the picker reminds you if you leave one out.
+- **Weekly set check:** counts this week's sets, today's picks and the days still to come, and flags muscles heading under 10 sets.
+- **Plans:** in the Program tab, reorder, remove or add exercises for each day, or reset a day to its default. The exercise library lists everything by body region.
+- **Research note:** training a muscle about twice a week has tended to produce more growth than once a week (Schoenfeld et al., 2016), though when weekly sets are equal, frequency matters much less.
+
+## How progression works
 
 - Each exercise has sets × reps, a **move-up target** and an **increment**. For example, bench press is 3 × 8, moves up at 12 reps, in steps of 2.5 kg.
-- On a **test day** the last set of every exercise is AMRAP (as many reps as possible), and the reps decide next session's weight (the default "Scaled by reps" mode):
-  - **Target or more:** the weight goes up. The app estimates your 1RM from the set (Epley formula) and picks the weight you'd hit for the middle of your rep range, rounded down to the increment and at least one increment. The more reps you beat the target by, the bigger the jump. At 60 kg, 3 × 8, target 12: 12–13 reps → 62.5, 14 → 65, 15+ → 67.5.
-  - **Between prescribed reps and target:** the weight stays the same. After 3 of these in a row (you can change this), it deloads 10%.
-  - **Fewer than prescribed:** the weight was too heavy, so it drops to what the estimate says you can do for the prescribed reps.
-  - Reps beyond 15 (or 3 past a high target) aren't counted, because rep-based max estimates get unreliable at high reps. The next test catches up the rest.
-- If you want the old behaviour (+1 increment on a hit, nothing else), switch **Program → Progression** to **Fixed step**.
-- Evidence: APRE (Mann et al., 2010, J Strength Cond Res), autoregulation reviews (Zhang et al., 2021, Front Physiol; Hickmott et al., 2022, Sports Med Open), Graham & Cleather (J Strength Cond Res), and 1RM prediction accuracy (Reynolds et al., 2006, J Strength Cond Res). There's a summary in the app under **Program → Progression → How it works**.
-- **1× a week:** every session is a test. **2× a week:** the first Push, Pull and Legs session each week is the test and the second is a volume day at the same weights. You can switch any session between test and volume with the badge on the Today screen.
-- **Default plan:** Push is bench press, overhead press, incline dumbbell press, lateral raise, triceps pushdown and pec deck. Pull is deadlift, lat pulldown, seated cable row, reverse fly and barbell curl. Legs is squat, leg press, leg curl, leg extension, calf raise, hip adduction and hip abduction.
-- **Catalogue:** alternatives (overhead triceps extension, dumbbell fly, pull-ups, preacher curl) and extras (machine chest press, dips, barbell row, face pull, hammer curl, Romanian deadlift, hack squat, Bulgarian split squat). Each has its own sets, reps, move-up target and rest.
-- **Before each session:** a quick picker lists the day's catalogue with your last picks already ticked. Squat, deadlift and flat bench are marked Recommended, and you get a note if you leave one out. The first time you pick a new exercise, it asks for a starting weight. The start button shows the estimated session length.
-- **Rest timer:** starts when you tick a set. On Auto it gives 3 min for main lifts, 2–2.5 min for other compounds and 1.5 min for isolation (Schoenfeld et al., 2016; ACSM guidelines). It beeps at zero, then counts up. iPhones mute the beep when the silent switch is on. iOS pauses web apps when the phone locks, so **Keep screen on** (Program tab, on by default) holds the screen awake during a workout. If the app does get paused or closed, the timer reopens with the right time, because the end time is saved with the workout.
-- **Weights are per exercise:** skipping an exercise, or swapping in an alternative, never changes its weight. It picks up where you left off the next time you choose it. The picker shows when you last did each one.
-- **Time estimate:** warm-ups, about 3 seconds a rep, set-up and every rest. After two sessions it adjusts to how long yours actually take.
-- You can rename, add, remove and reorder exercises, and change every number, in the **Program** tab.
+- On a **test day** the last set of each exercise is AMRAP (as many reps as possible), and those reps decide next session's weight:
+  - **Target or more:** the weight goes up. Zeed estimates your one-rep max from the set (Epley formula) and picks the weight for the middle of your rep range, rounded down to the increment. Beat the target by more and the jump is bigger. At 60 kg, 3 × 8, target 12: 12–13 reps → 62.5, 14 → 65, 15+ → 67.5.
+  - **Between the prescribed reps and the target:** the weight stays. After 3 of these in a row (adjustable), it drops 10%.
+  - **Fewer than prescribed:** it drops to what the estimate says you can do for the prescribed reps.
+  - Reps beyond 15 (or 3 past a high target) aren't counted, because max estimates get unreliable at high reps.
+- Prefer a fixed jump on every hit? Switch **Profile → Settings → Progression** to **Fixed step**.
+- **Evidence:** APRE (Mann et al., 2010), autoregulation reviews (Zhang et al., 2021; Hickmott et al., 2022) and 1RM prediction accuracy (Reynolds et al., 2006). There's a summary under **Profile → Settings → Progression → How it works**.
+- **Bodyweight exercises** (push-ups, dips, pull-ups, chin-ups) progress by reps, and the plank by seconds. Hit the target and next time's reps per set become about 75% of what you managed (at least +1). Flip dips, pull-ups or chin-ups to **Weighted** when the reps get high.
+- **Assisted pull-ups** progress by lowering the assistance. At 0 kg Zeed tells you to move to bodyweight pull-ups.
 
-## Dumbbells and pounds
+## Before, during and after a workout
 
-- **Dumbbell exercises** log the weight per dumbbell by default ("22 kg each"). Switch an exercise to **Both dumbbells total** ("44 kg total") in Program → the exercise, or from its ⋯ menu during a workout. The increase is set per dumbbell, so on totals each jump doubles (2 kg per hand = +4 kg total). Switching converts that exercise's history.
-- **Machines in pounds:** set an exercise's units to **Pounds (lb)**. You then enter and progress it in lb (for example 10 lb jumps on a stack), and the workout shows the kg equivalent ("110 lb = 49.9 kg"). Volume and bodyweight ratios are always worked out in kg.
+- **Before:** a quick picker shows the day's plan, other exercises that suit the day, and the rest of the library. The first time you pick an exercise, it asks for a starting weight. The Start button shows the estimated session length.
+- **Pre-filled sets:** weights and reps are filled in, so normal sets are just a tick. Under each exercise you see last time's numbers and any note you've saved.
+- **Rest timer:** starts when you tick a set: 3 min for main lifts, 2–2.5 for other compounds, 1.5 for isolation (Schoenfeld et al., 2016). It beeps at zero; the silent switch mutes the beep. **Keep screen on** (in Settings, on by default) stops the iPhone pausing Zeed while you rest.
+- **⋯ menu:** reorder, superset with the next exercise, add or remove a set, swap if a machine is taken, or edit the exercise's note.
+- **Barbell | Dumbbells** and **Bodyweight | Weighted** switches: each version keeps its own weight. The first switch carries the weight over (a pair of dumbbells ≈ 83% of the barbell for presses, Saeterbakken et al., 2011).
+- **Dumbbells and pounds:** dumbbells log per dumbbell by default, or switch to the total. Machines can be set to pounds, with the kg equivalent shown.
+- **Plate calculator, plank timer, + Add exercise** and **Repeat last session** are all a tap away.
+- **Big jumps:** if you enter a weight far above or below your last one, Zeed checks it's not a typo.
+- **When you finish:** you see what moves up, any personal records, streak milestones and new badges, with confetti for the big moments. Rate your energy and add a note. **Undo finish** takes you back if you finished too early.
 
-## Barbell | Dumbbells switch (and Bodyweight | Weighted)
+## Your summary picture
 
-Exercises with two versions appear once, with a switch on the workout card, in the pre-session picker and in the exercise editor. The pairs:
-- **Barbell | Dumbbells:** bench press, incline press, overhead press (seated dumbbell press), row (one-arm dumbbell row), curl, Romanian deadlift and shrugs.
-- **Bodyweight | Weighted:** dips, pull-ups and chin-ups.
+Every finished workout has a **Share this workout** card, on the workout-done screen and on that workout in History. It makes a square picture: your day in its colour, weight lifted, sets, records, and each exercise's top set with PRs tagged. Add one of your own photos behind it if you like, then save or share it. The monthly summary has its own picture too.
 
-How switching works:
-- **First switch:** the weight is carried over. For presses, a pair of dumbbells ≈ 83% of the barbell weight, because dumbbell bench max is about 17% below barbell (Saeterbakken et al., 2011). The others use common rules of thumb. The result is rounded down to that exercise's step, and your first AMRAP on it fine-tunes it. Going from bodyweight to weighted starts at +0 kg.
-- **After that:** each version keeps its own weight and progression (they're different strengths), so switching back returns you to exactly where you left off.
-- **Your choice is remembered** for next time.
+## Goals
 
-## Bodyweight exercises
+Set a target for an exercise by a date, from the Goal tile or the exercise's chart in Progress. Zeed suggests realistic targets for 8 weeks, 6 months and a year, and rates any target you type in, from Comfortable to Unlikely, with how consistent you'd need to be ("about 8 in 10 planned sessions"). If a target is too ambitious, it suggests a realistic date instead.
 
-Push-ups, dips, pull-ups and chin-ups progress by **reps**, and the plank by **seconds**. There's no weight to enter, so you just tick through the reps.
-- **Hit the AMRAP target:** next time's reps per set become about 75% of what you managed (always at least +1). That keeps working sets 2–3 reps short of failure. For example, 15 dips against a target of 12 means 11 reps per set next time.
-- **Between the prescribed reps and the target:** stay. **Below the prescribed reps:** drop to about 85% of what you got.
-- **The first time you pick one,** the picker lets you set your starting reps per set.
-- **Records** are your most reps in a set (or longest hold). Planks count towards a new **Core & abs** region on the muscle map.
-- **When the reps get high,** flip dips, pull-ups or chin-ups to **Weighted** and they progress by added weight instead.
+The suggestions are based on research:
+- your training level, from strength standards or how long you've lifted, since strength rises fastest in the first months
+- your age, since older lifters gain less muscle from the same training (Peterson et al., 2011)
+- how often you train each muscle (Grgic et al., 2018)
+- breaks, since strength holds for about three weeks off and then declines (Bosquet et al., 2013)
+- your own progress, once you've logged about four weeks
 
-## During and after a workout
-
-- **Pre-filled:** each exercise opens with its current weight and prescribed reps already filled in, so normal sets are just a tick. Under the name you see **last time's numbers** (for example "Last time (Oct 21): 60 kg × 8 · 8 · 13") and any **note** you've saved for it.
-- **⋯ menu on each exercise:** move it up or down, **superset** it with the next one (no rest timer between the two, just after the pair), add or remove a set, remove it from today, or edit its note (seat height, grip and so on).
-- **+ Add exercise** at the bottom adds anything from the catalogue to the current workout.
-- **Personal records** show at the end of a workout: a new best estimated max, or more reps at a weight than ever before. A first session with an exercise sets the baseline and doesn't count.
-- **Editing:** History → a workout → **Edit workout** fixes mistyped weights or reps. If it's still your latest workout for that exercise, the weight change is redone from the corrected AMRAP. If later workouts have already built on it, only the log is corrected.
-
-## More workout tools
-
-- **Repeat last session:** on Today, one tap starts exactly what you did last time on that day, skipping the picker.
-- **Weekly volume nudge:** when you pick exercises, the app adds this week's sets to today's picks (repeated for any sessions of that day still to come this week). Any of the day's main muscles heading for under 10 sets gets flagged, with a one-tap "+ exercise" to add.
-- **Machine taken? Swap exercise** (in the ⋯ menu): suggests catalogue exercises that hit the same muscles, best match first. The swap is for today only.
-- **Plate calculator:** barbell lifts show the plates for each side ("Each side: 25 + 5 on a 20 kg bar"), and it updates as you change the weight. You can set the bar weight in Program, and turn it on for other exercises in the exercise editor.
-- **Plank timer:** tap ▶ on a timed set to start and tap ■ to stop. The seconds fill in, the set is ticked and the rest timer starts. It beeps when you reach the goal.
-- **Assisted pull-ups:** the weight is the assistance, so progress means lowering it. It uses the same AMRAP rule on bodyweight minus assistance. At 0 kg it tells you to move to bodyweight pull-ups.
-- **Undo:** removing an exercise, swapping, discarding a workout, deleting a workout or exercise, and finishing a workout can all be undone. Finishing shows "Undo finish", which takes you back to the workout and reverses the weight changes.
-- **How did it go?** Rate your energy (Drained to Great) and add a note at the end of each workout. Both can be edited later and appear in History, the monthly summary and the CSV.
-
-## Prompts
-
-- **Deload week:** after 6 weeks of training (you can change this, or turn it off), Today suggests a lighter week. It's only a prompt and you choose whether to take it. During a deload, sessions use half the sets at the same weights with no AMRAP, and normal training resumes after 7 days. This follows coaches' usual practice of a 5–7 day deload every 4–6 weeks (Bell et al., 2022).
-- **Monthly backup:** if you haven't exported in 30 days, Today asks you to.
-
-## Home screen, goals, cardio and themes
-
-- **Home tiles (Today):** a coloured card for the next workout (Start, Repeat last, AMRAP/volume switch), then tiles for this week's workouts, your streak, the day's main lift, your goal, sets per muscle this week, and cardio and rest days. Tap a tile to open the matching screen.
-- **Day colours:** the Today tab and the workout take the day's colour: blue for Push, orange for Pull, green for Legs.
-- **Goals:** set a target for an exercise by a date, from the Goal tile or the exercise's chart in Progress. The app shows the percentage done, whether you're on pace (after a week of data), and a goal line on the chart.
-- **Cardio and rest days:** log cardio (type and minutes) or a rest day from the home screen. They show on the calendar and in the monthly summary, and can be removed by tapping the day.
-- **Walkthrough:** four short screens on first launch. You can reread them under Program → Your data → How the app works.
-- **Appearance (Program → Settings):** System, Light, Dark, plus three named themes. Focus is true black and minimal, Vivid is dark with the day colour everywhere, Soft is light and rounded.
-- **Muscle thumbnails:** each exercise in the workout and the picker has a small body figure showing its main muscles (solid) and helping muscles (lighter).
-- **Summary picture:** the workout summary, any past workout in History and the monthly summary have a "Summary picture" button. It makes a square picture (duration, weight lifted, sets, records, weight increases, streak) on a gradient in the day's colour. You can use one of your own photos as the background instead. Save picture hands it to the iPhone's save and share sheet.
-- **Small touches:** a tick animation on each set, confetti on records and streak milestones, and a soft fill under the chart lines.
+Men and women gain strength at similar relative rates (Roberts et al., 2020), so the strength standards you choose only affect how your level is placed.
 
 ## Tabs
 
-- **Today:** suggests the next day in the rotation. Log reps, tick off sets (this starts the rest timer), then finish to see what moves up.
-- **Progress:**
-  - Stat tiles.
-  - A **muscle map** (front and back) for this week or last. Muscles trained once are lightly shaded and muscles trained twice or more are dark. Tap a muscle for details.
-  - **Weekly sets per muscle** against the 10–20 set range. Main muscles count a full set, helping muscles half a set.
-  - Per-exercise charts for working weight, AMRAP reps against the target and estimated 1RM, plus weekly volume and a start-vs-now table. Tap a chart to see exact values.
-  - **Records** for every lift.
-  - **Strength level** for squat, bench, deadlift and overhead press: estimated max ÷ bodyweight against common strength standards (beginner to elite), with men's or women's standards. It's a rough guide.
-  - A **bodyweight** log and chart, with squat, deadlift and bench shown as a multiple of bodyweight.
-- **History:**
-  - A **calendar** with each training day dotted Push/Pull/Legs, your sessions this week against your goal, your week streak, and average sessions per week.
-  - **Streak:** weeks in a row with at least 3 workouts. Today shows how many more workouts this week keep it going. After the workout that reaches a milestone (2 weeks, a month, 2 months, 3 months, 6 months, a year, then every quarter), the summary shows a congratulations message. Other weeks it notes that your streak grew.
-  - A **monthly summary**: workouts, consistency, biggest gains, records, muscle balance and energy, as a page you can screenshot.
-  - Every workout below that. Tap one for details, to edit it or to delete it.
-- **CSV export** (Program → Your data): every set as a spreadsheet row.
-- **Program:** your exercises, settings, and data backup and restore.
+- **Today:** your next workout, this week's progress, your streak, the day's main lift, your goal, sets per muscle this week, and cardio and rest days.
+- **Progress:** stat tiles, a muscle map for this week or last, weekly sets per muscle against the 10–20 range, charts for each exercise (working weight, AMRAP reps, estimated max, weekly volume), a start-vs-now table and records for every lift.
+- **History:** a calendar with each workout day tinted in its colour, your streak, a monthly summary with its own picture, and every workout. Tap one to see it, share it, edit it or delete it.
+- **Program:** your program, each day's plan and the exercise library.
+- **Profile:**
+  - your workouts, streak, best streak and records
+  - **badges** for streaks, workout counts, records and plate milestones, with bronze, silver, gold and platinum tiers. Tap one to see what it takes.
+  - records on your main lifts
+  - your **strength level** as a multiple of bodyweight
+  - your **bodyweight** from start to now
+  - optional details about you (name, age, how long you've lifted) that sharpen goal suggestions
 
-## Putting it on your iPhone
+  **Settings** is behind the gear.
 
-The app has to be served over HTTPS. Two free options:
+Tap the **Z** at the top of any screen to go back to Today.
 
-1. **Netlify Drop** (easiest, no git): go to https://app.netlify.com/drop and drag the `ppl-tracker` folder onto the page. You get a URL like `https://something.netlify.app`.
-2. **GitHub Pages:** push this folder to a GitHub repo, then turn on Pages under Settings → Pages.
+## Appearance
 
-Then on the iPhone, open the URL in **Safari**, tap **Share → Add to Home Screen**, and from then on launch it from the icon.
+By default Zeed takes on the colour of the day you're on: blue, orange, lime, pink and violet for days one to five, including the dot in the logo. In **Profile → Settings → Theme**:
+- **System** follows your phone.
+- **Light** and **Dark** force a look.
+- **Black** is pure black, and **Focus** is pure black with larger numbers.
+- **Mono** is black and white only.
+- **Colour**, **Vivid** and **Soft** are colour themes.
 
-Notes:
-- The home-screen app keeps its data separately from Safari. Always use the icon.
-- Use **Program → Export backup** now and then (save it to Files or iCloud Drive). If you delete the app or change phones, restore it with **Import backup**.
-- After you change the code and redeploy, bump `VERSION` in `sw.js` so phones pick up the update. It takes effect the next time you open the app.
+## Prompts
 
-## Testing on this PC
+- **Deload week:** after 6 weeks of training (adjustable, or off), Today suggests a lighter week of half the sets at the same weights with no AMRAP. It follows the usual practice of a 5–7 day deload every 4–6 weeks (Bell et al., 2022).
+- **Backup reminder:** if you haven't backed up in 30 days, Today asks you to.
 
-```
-powershell -ExecutionPolicy Bypass -File tools\serve.ps1
-```
-Then open http://localhost:8123. `tools\make-icons.ps1` regenerates the icons.
+## Your data
+
+Everything stays on your phone. In **Profile → Settings → Your data** you can:
+- export a backup (save it to Files or iCloud Drive)
+- import a backup on a new phone
+- export every set as a CSV spreadsheet
+- reread how Zeed works
+
+Back up now and then, because deleting the app from your home screen deletes its data.
+
+## Default plans and weekly volume
+
+Each program's default plans are balanced for weekly sets at the program's default days:
+
+- **Push/Pull/Legs (6 days) and Arnold (6 days):** every main muscle at 10+ sets a week, apart from side and rear delts (9) and calves (6).
+- **Full body (3 days):** A is squat, bench, row, leg curl, lateral raise, curl and calf raise. B is deadlift, incline dumbbell press, lat pulldown, leg press, overhead press, triceps pushdown and face pull. Big muscles get about 9–10+ sets in both alternating weeks; smaller muscles about 6–9.
+- **Upper/Lower (4 days):** Upper is bench, row, incline dumbbell press, lat pulldown, lateral raise, curl and triceps pushdown. Lower is squat, Romanian deadlift, leg press, leg curl, calf raise and plank. Chest, back, arms and legs at 10+; delts 6–9.
+- **Bro split (5 days):** each muscle once a week, so most land at 9–15 and side delts at 7.5.
+- **3-day Push/Pull/Legs or Arnold, and 2-day programs:** each muscle once a week, so most land under 10. The weekly set check points this out.
+
+**Program → Reset to default** puts any day back to its default plan.
