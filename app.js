@@ -3,7 +3,7 @@
 /* ---------- constants ---------- */
 
 const KEY = 'ppl-overload-v1';
-const APP_VERSION = '53 (Nov 2026)';
+const APP_VERSION = '54 (Nov 2026)';
 // The unit you chose in Settings. Bodyweight and totals are stored in kg and shown in this unit.
 const units = () => (state?.settings?.units === 'lb' ? 'lb' : 'kg');
 const r1 = v => Math.round(v * 10) / 10;
@@ -2725,13 +2725,36 @@ function badgeStatus() {
 const shortNum = n => (n >= 1e6 ? `${n / 1e6}M` : n >= 10000 ? `${n / 1000}K` : fmt(n));
 const HEX = 'M50 4 L90 27 Q93 29 93 33 V75 Q93 79 90 81 L50 104 L10 81 Q7 79 7 75 V33 Q7 29 10 27 Z';
 // The symbol, tinted: the white symbol image is used as a mask over a flat colour.
-function symbolSvg(name, x, y, size, fill, opacity, uid) {
+/* Badge symbols are cut from icons/badges.png and coloured on a canvas, then placed as ordinary images.
+ * (An SVG mask around the sheet is not drawn reliably by iPhone Safari.) */
+const sheet = new Image();
+const symbolUrls = new Map();
+function symbolUrl(i, colour) {
+  const key = `${i} ${colour}`;
+  if (!symbolUrls.has(key)) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    const x = cv.getContext('2d');
+    x.drawImage(sheet, (i % 4) * 256, Math.floor(i / 4) * 256, 256, 256, 0, 0, 256, 256);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = colour;
+    x.fillRect(0, 0, 256, 256);
+    symbolUrls.set(key, cv.toDataURL('image/png'));
+  }
+  return symbolUrls.get(key);
+}
+// Symbols asked for before the sheet has loaded are filled in when it arrives.
+sheet.onload = () => document.querySelectorAll('image[data-sym]').forEach(el => el.setAttribute('href', symbolUrl(+el.dataset.sym, el.dataset.colour)));
+sheet.src = 'icons/badges.png';
+
+function symbolSvg(name, x, y, size, fill, opacity) {
   if (name === 'zeed') return `<svg x="${x + size * 0.13}" y="${y + size * 0.13}" width="${size * 0.74}" height="${size * 0.74}" viewBox="${MARK_BOX.join(' ')}" fill="${fill}" opacity="${opacity}"><path d="${MARK_PATH}"/><circle cx="${MARK_DOT[0]}" cy="${MARK_DOT[1]}" r="${MARK_DOT[2]}"/></svg>`;
   if (!name) return `<text x="${x + size / 2}" y="${y + size * 0.82}" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="${size}" fill="${fill}" opacity="${opacity}">?</text>`;
   const i = SYMBOLS.indexOf(name);
-  return `<mask id="${uid}m" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${size}" height="${size}">
-      <svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="${(i % 4) * 256} ${Math.floor(i / 4) * 256} 256 256"><image href="icons/badges.png" width="1024" height="2048"/></svg></mask>
-    <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${fill}" opacity="${opacity}" mask="url(#${uid}m)"/>`;
+  // A locked badge's symbol is a faint grey that shows on light and dark.
+  const locked = fill === 'currentColor', colour = locked ? '#8b909a' : fill;
+  const ready = sheet.complete && sheet.naturalWidth > 0;
+  return `<image x="${x}" y="${y}" width="${size}" height="${size}" opacity="${locked ? 0.55 : opacity}" data-sym="${i}" data-colour="${colour}"${ready ? ` href="${symbolUrl(i, colour)}"` : ''}/>`;
 }
 
 let badgeUid = 0;

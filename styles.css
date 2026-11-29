@@ -903,7 +903,7 @@ details.lib .exlist { margin-top: 6px; }
 .nb b { font-size: 13px; line-height: 1.2; }
 .nb .bsvg { filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
 @keyframes pop { 0% { transform: scale(.2) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.08) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
-.badge-detail { text-align: center; padding-top: 6px; }
+.badge-detail { clear: both; text-align: center; padding-top: 6px; } /* clear the close button, which otherwise pushes the badge left */
 .badge-detail .bsvg { margin: 0 auto 6px; filter: drop-shadow(0 8px 18px rgba(0,0,0,.25)); }
 .badge-detail.on .bsvg { animation: pop .7s cubic-bezier(.2,1.6,.4,1) both; }
 .badge-detail .bsvg.locked { color: var(--text); }
