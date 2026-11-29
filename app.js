@@ -3,8 +3,11 @@
 /* ---------- constants ---------- */
 
 const KEY = 'ppl-overload-v1';
-const APP_VERSION = '32 (Nov 2026)';
-const UNIT = 'kg';
+const APP_VERSION = '53 (Nov 2026)';
+// The unit you chose in Settings. Bodyweight and totals are stored in kg and shown in this unit.
+const units = () => (state?.settings?.units === 'lb' ? 'lb' : 'kg');
+const r1 = v => Math.round(v * 10) / 10;
+const inUnits = kgValue => (units() === 'lb' ? kgValue / LB : kgValue);
 
 /* ---------- programs ----------
  * A program is an ordered list of day slots that you rotate through. A slot knows its name, colour (1–5, from the
@@ -14,33 +17,33 @@ const UNIT = 'kg';
  */
 const SLOTS = {
   push: { label: 'Push', title: 'Push day', focus: 'Chest, shoulders, triceps', c: 1,
-    muscles: ['chest', 'frontDelts', 'sideDelts', 'triceps'], extra: [], rec: ['Barbell Bench Press'] },
+    muscles: ['chest', 'frontDelts', 'sideDelts', 'triceps'], extra: ['abs'], rec: ['Barbell Bench Press'] },
   pull: { label: 'Pull', title: 'Pull day', focus: 'Back, rear delts, biceps', c: 2,
-    muscles: ['lats', 'upperBack', 'rearDelts', 'biceps'], extra: ['lowerBack'], rec: ['Deadlift'] },
+    muscles: ['lats', 'upperBack', 'rearDelts', 'biceps'], extra: ['forearms', 'abs', 'lowerBack'], rec: ['Deadlift'] },
   legs: { label: 'Legs', title: 'Leg day', focus: 'Quads, hamstrings, glutes, calves', c: 3,
     muscles: ['quads', 'hamstrings', 'glutes', 'calves'], extra: ['adductors', 'abductors', 'abs', 'lowerBack'], rec: ['Back Squat'] },
   upper: { label: 'Upper', title: 'Upper body', focus: 'Chest, back, shoulders, arms', c: 1,
-    muscles: ['chest', 'lats', 'upperBack', 'frontDelts', 'sideDelts', 'rearDelts', 'biceps', 'triceps'], extra: [], rec: ['Barbell Bench Press'] },
+    muscles: ['chest', 'lats', 'upperBack', 'frontDelts', 'sideDelts', 'rearDelts', 'biceps', 'triceps'], extra: ['forearms', 'abs'], rec: ['Barbell Bench Press'] },
   lower: { label: 'Lower', title: 'Lower body', focus: 'Quads, hamstrings, glutes, calves, core', c: 3,
     muscles: ['quads', 'hamstrings', 'glutes', 'calves'], extra: ['adductors', 'abductors', 'abs', 'lowerBack'], rec: ['Back Squat', 'Deadlift'] },
   fullA: { label: 'Full A', title: 'Full body A', focus: 'Squat, bench, row, leg curl', c: 1,
     muscles: ['chest', 'lats', 'upperBack', 'frontDelts', 'sideDelts', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps'],
-    extra: ['calves', 'abs', 'rearDelts', 'adductors', 'abductors', 'lowerBack'], rec: ['Back Squat', 'Barbell Bench Press'] },
+    extra: ['forearms', 'calves', 'abs', 'rearDelts', 'adductors', 'abductors', 'lowerBack'], rec: ['Back Squat', 'Barbell Bench Press'] },
   fullB: { label: 'Full B', title: 'Full body B', focus: 'Deadlift, incline press, pulldown, leg press', c: 2,
     muscles: ['chest', 'lats', 'upperBack', 'frontDelts', 'sideDelts', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps'],
-    extra: ['calves', 'abs', 'rearDelts', 'adductors', 'abductors', 'lowerBack'], rec: ['Deadlift'] },
+    extra: ['forearms', 'calves', 'abs', 'rearDelts', 'adductors', 'abductors', 'lowerBack'], rec: ['Deadlift'] },
   chestBack: { label: 'Chest/Back', title: 'Chest & back', focus: 'Chest, lats, upper back', c: 1,
-    muscles: ['chest', 'lats', 'upperBack'], extra: ['lowerBack', 'rearDelts'], rec: ['Barbell Bench Press', 'Deadlift'] },
+    muscles: ['chest', 'lats', 'upperBack'], extra: ['abs', 'lowerBack', 'rearDelts'], rec: ['Barbell Bench Press', 'Deadlift'] },
   shoulderArms: { label: 'Delts/Arms', title: 'Shoulders & arms', focus: 'Delts, biceps, triceps', c: 2,
-    muscles: ['frontDelts', 'sideDelts', 'rearDelts', 'biceps', 'triceps'], extra: ['upperBack'], rec: ['Overhead Press'] },
+    muscles: ['frontDelts', 'sideDelts', 'rearDelts', 'biceps', 'triceps'], extra: ['forearms', 'abs', 'upperBack'], rec: ['Overhead Press'] },
   chest: { label: 'Chest', title: 'Chest day', focus: 'Chest', c: 1,
-    muscles: ['chest'], extra: ['frontDelts', 'triceps'], rec: ['Barbell Bench Press'] },
+    muscles: ['chest'], extra: ['abs', 'frontDelts', 'triceps'], rec: ['Barbell Bench Press'] },
   back: { label: 'Back', title: 'Back day', focus: 'Lats, upper back, lower back', c: 2,
-    muscles: ['lats', 'upperBack'], extra: ['lowerBack', 'rearDelts'], rec: ['Deadlift'] },
+    muscles: ['lats', 'upperBack'], extra: ['abs', 'lowerBack', 'rearDelts'], rec: ['Deadlift'] },
   shoulders: { label: 'Shoulders', title: 'Shoulder day', focus: 'Front, side and rear delts', c: 4,
-    muscles: ['frontDelts', 'sideDelts', 'rearDelts'], extra: ['upperBack'], rec: ['Overhead Press'] },
+    muscles: ['frontDelts', 'sideDelts', 'rearDelts'], extra: ['abs', 'upperBack'], rec: ['Overhead Press'] },
   arms: { label: 'Arms', title: 'Arm day', focus: 'Biceps, triceps', c: 5,
-    muscles: ['biceps', 'triceps'], extra: [], rec: [] },
+    muscles: ['biceps', 'triceps'], extra: ['forearms', 'abs'], rec: [] },
 };
 
 // sessions = the weekly options offered; def = the default. Two sessions of each day a week makes the first the AMRAP test.
@@ -97,10 +100,10 @@ const programMuscles = () => [...new Set(DAYS_NOW().flatMap(d => slot(d).muscles
 const REGIONS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Other'];
 const REGION_OF = {
   chest: 'Chest', lats: 'Back', upperBack: 'Back', lowerBack: 'Back', frontDelts: 'Shoulders', sideDelts: 'Shoulders',
-  rearDelts: 'Shoulders', biceps: 'Arms', triceps: 'Arms', quads: 'Legs', hamstrings: 'Legs', glutes: 'Legs',
+  rearDelts: 'Shoulders', biceps: 'Arms', forearms: 'Arms', triceps: 'Arms', quads: 'Legs', hamstrings: 'Legs', glutes: 'Legs',
   adductors: 'Legs', abductors: 'Legs', calves: 'Legs', abs: 'Core',
 };
-const REGION_NAME = { 'Deadlift': 'Back', 'Trap Bar Deadlift': 'Back' };
+const REGION_NAME = { 'Deadlift': 'Back', 'Trap Bar Deadlift': 'Back', 'Wrist Curl': 'Arms' };
 const DAY_MS = 864e5;
 
 // [day, name, sets, reps, AMRAP target to move up, increment kg, rest s, kind, in default template, alternative to, progression]
@@ -172,6 +175,23 @@ const CATALOGUE = [
   ['legs', 'Stiff-Leg Deadlift', 3, 8, 12, 5, 150, 'compound', 0],
   ['legs', 'Dumbbell Romanian Deadlift', 3, 10, 15, 2, 120, 'compound', 0, 'Romanian Deadlift'],
   ['legs', 'Plank', 3, 30, 45, 0, 60, 'iso', 0, null, 'time'],
+  ['legs', 'Cable Crunch', 3, 12, 18, 2.5, 90, 'iso', 0],
+  ['legs', 'Machine Crunch', 3, 12, 18, 5, 90, 'iso', 0, 'Cable Crunch'],
+  ['legs', 'Pallof Press', 3, 10, 15, 2.5, 60, 'iso', 0],
+  ['legs', 'Hanging Leg Raise', 3, 8, 12, 0, 90, 'iso', 0, null, 'reps'],
+  ['legs', 'Hanging Knee Raise', 3, 10, 15, 0, 90, 'iso', 0, 'Hanging Leg Raise', 'reps'],
+  ['legs', 'Ab Wheel Rollout', 3, 8, 12, 0, 90, 'iso', 0, null, 'reps'],
+  ['legs', 'Decline Sit-up', 3, 10, 15, 0, 90, 'iso', 0, null, 'reps'],
+  ['legs', 'Crunch', 3, 15, 25, 0, 60, 'iso', 0, null, 'reps'],
+  ['legs', 'Russian Twist', 3, 20, 30, 0, 60, 'iso', 0, null, 'reps'],
+  ['legs', 'Side Plank', 3, 20, 40, 0, 60, 'iso', 0, null, 'time'],
+  ['push', 'Arnold Press', 3, 10, 15, 2, 120, 'compound', 0],
+  ['push', 'Front Raise', 3, 12, 18, 1, 90, 'iso', 0],
+  ['pull', 'Upright Row', 3, 10, 15, 2.5, 90, 'compound', 0],
+  ['pull', 'Wrist Curl', 3, 15, 20, 1, 60, 'iso', 0],
+  ['legs', 'Glute Bridge', 3, 10, 15, 5, 120, 'compound', 0, 'Hip Thrust'],
+  ['legs', 'Cable Kickback', 3, 12, 18, 2.5, 60, 'iso', 0],
+  ['legs', 'Back Extension', 3, 10, 15, 0, 90, 'compound', 0, null, 'reps'],
   ['legs', 'Seated Leg Curl', 3, 12, 16, 5, 90, 'iso', 0, 'Leg Curl'],
   ['legs', 'Seated Calf Raise', 3, 12, 20, 5, 90, 'iso', 0, 'Standing Calf Raise'],
   ['legs', 'Leg Press Calf Raise', 3, 15, 20, 10, 90, 'iso', 0, 'Standing Calf Raise'],
@@ -179,7 +199,7 @@ const CATALOGUE = [
 
 const MUSCLES = {
   chest: 'Chest', frontDelts: 'Front delts', sideDelts: 'Side delts', rearDelts: 'Rear delts', triceps: 'Triceps',
-  biceps: 'Biceps', lats: 'Lats', upperBack: 'Upper back & traps', lowerBack: 'Lower back', abs: 'Core & abs', quads: 'Quads',
+  biceps: 'Biceps', forearms: 'Forearms', lats: 'Lats', upperBack: 'Upper back & traps', lowerBack: 'Lower back', abs: 'Core & abs', quads: 'Quads',
   hamstrings: 'Hamstrings', glutes: 'Glutes', adductors: 'Adductors', abductors: 'Abductors', calves: 'Calves',
 };
 
@@ -208,7 +228,7 @@ const MUSCLE_MAP = {
   'Dumbbell Romanian Deadlift': HINGE,
   'Dips': P(['chest', 'triceps'], ['frontDelts']), 'Push-up': PRESS, 'Pull-up': PULLDOWN,
   'Chin-up': P(['lats', 'biceps'], ['upperBack']), 'Plank': P(['abs']), 'Assisted Pull-up': PULLDOWN,
-  'Barbell Curl': P(['biceps']), 'Preacher Curl': P(['biceps']), 'Hammer Curl': P(['biceps']), 'Incline Dumbbell Curl': P(['biceps']), 'Cable Curl': P(['biceps']),
+  'Barbell Curl': P(['biceps']), 'Preacher Curl': P(['biceps']), 'Hammer Curl': P(['biceps'], ['forearms']), 'Incline Dumbbell Curl': P(['biceps']), 'Cable Curl': P(['biceps']),
   'Back Squat': SQUAT, 'Front Squat': SQUAT, 'Hack Squat': SQUAT, 'Smith Machine Squat': SQUAT, 'Goblet Squat': SQUAT,
   'Leg Press': P(['quads'], ['glutes', 'adductors']), 'Leg Extension': P(['quads']),
   'Bulgarian Split Squat': P(['quads', 'glutes'], ['adductors']), 'Walking Lunge': P(['quads', 'glutes'], ['adductors']),
@@ -216,10 +236,15 @@ const MUSCLE_MAP = {
   'Leg Curl': P(['hamstrings']), 'Seated Leg Curl': P(['hamstrings']),
   'Standing Calf Raise': P(['calves']), 'Seated Calf Raise': P(['calves']), 'Leg Press Calf Raise': P(['calves']),
   'Hip Adduction': P(['adductors']), 'Hip Abduction': P(['abductors']),
+  'Arnold Press': P(['frontDelts'], ['sideDelts', 'triceps']), 'Front Raise': P(['frontDelts']),
+  'Upright Row': P(['sideDelts', 'upperBack'], ['biceps']), 'Glute Bridge': P(['glutes'], ['hamstrings']),
+  'Cable Kickback': P(['glutes']), 'Back Extension': P(['lowerBack'], ['glutes', 'hamstrings']),
+  'Wrist Curl': P(['forearms']),
+  ...Object.fromEntries(['Cable Crunch', 'Machine Crunch', 'Pallof Press', 'Hanging Leg Raise', 'Hanging Knee Raise', 'Ab Wheel Rollout', 'Decline Sit-up', 'Crunch', 'Russian Twist', 'Side Plank'].map(n => [n, P(['abs'])])),
 };
 
 // Exercises done with a pair of dumbbells. They start as weight per dumbbell, the way gym dumbbells are labelled.
-const DB_PAIR = new Set(['Incline Dumbbell Press', 'Dumbbell Fly', 'Dumbbell Bench Press', 'Seated Dumbbell Shoulder Press', 'Lateral Raise',
+const DB_PAIR = new Set(['Arnold Press', 'Front Raise', 'Wrist Curl', 'Incline Dumbbell Press', 'Dumbbell Fly', 'Dumbbell Bench Press', 'Seated Dumbbell Shoulder Press', 'Lateral Raise',
   'Hammer Curl', 'Incline Dumbbell Curl', 'Dumbbell Shrug', 'Bulgarian Split Squat', 'Walking Lunge', 'Dumbbell Curl',
   'Dumbbell Romanian Deadlift']);
 
@@ -328,7 +353,7 @@ const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(3
 const r2 = n => Math.round(n * 100) / 100;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => (Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const kg = n => `${fmt(n || 0)} ${UNIT}`;
+const kg = n => `${fmt(r1(inUnits(n || 0)))} ${units()}`; // takes kilograms
 
 /* ---------- units and dumbbell loads ----------
  * Each exercise stores weights in its own unit ('kg', or 'lb' for machines labelled in pounds) so progression
@@ -463,6 +488,31 @@ function convertExercise(ex, { unit = unitOf(ex), load = loadOf(ex) }) {
     s.outcomes.forEach(o => { if (o.exId === ex.id) { o.from = c(o.from); o.to = c(o.to); } });
   });
   state.active?.entries.forEach(fix);
+}
+// Switches everything to kg or lb: each exercise and its history and goal, with working weights rounded to something
+// you can load. Bodyweight moves only change their label, since what they store is reps.
+function applyUnits(unit) {
+  state.settings.units = unit;
+  state.exercises.forEach(ex => {
+    if (unitOf(ex) === unit) return;
+    if (isBW(ex)) { ex.unit = unit; return; }
+    const g = state.goals.find(x => x.exId === ex.id), factor = unit === 'lb' ? 1 / LB : LB;
+    convertExercise(ex, { unit });
+    // Lifts that move in big jumps land on 5 lb or 2.5 kg; lighter ones on the finer 2.5 lb or 1 kg.
+    const q = unit === 'lb' ? (ex.inc >= 5 ? 5 : 2.5) : (ex.inc >= 2.5 ? 2.5 : 1), snap = w => (w ? Math.round(w / q) * q : w);
+    const raw = ex.weight;
+    ex.weight = snap(ex.weight);
+    // Wherever the current weight appears in history, round it the same way, so your last test still counts.
+    const same = v => (v === raw ? ex.weight : v);
+    ex.log.forEach(l => { l.w = same(l.w); });
+    state.sessions.forEach(s => {
+      s.entries.forEach(en => { if (en.exId === ex.id) en.weight = same(en.weight); });
+      s.outcomes.forEach(o => { if (o.exId === ex.id) { o.from = same(o.from); o.to = same(o.to); } });
+    });
+    state.active?.entries.forEach(en => { if (en.exId === ex.id) en.weight = same(en.weight); });
+    if (g) { g.start = snap(g.start * factor); g.target = snap(g.target * factor); }
+  });
+  save();
 }
 const dShort = d => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const dLong = d => new Date(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -643,7 +693,7 @@ function muscleWeek(ws) {
 
 function fresh() {
   return {
-    v: 8,
+    v: 10,
     setupDone: false,
     settings: { program: 'ppl', sessions: null, rest: 'auto', deloadAfter: 3, deloadPct: 10, progression: 'scaled', deloadEvery: 6 },
     exercises: initVariants(CATALOGUE.map(fromCatalogue)),
@@ -719,6 +769,24 @@ function upgrade(s) {
     delete s.settings.perWeek;
     s.v = 8;
   }
+  if (s.v < 9) {
+    // Core exercises arrive in the library. Your plans are left as they are.
+    const have = new Set(s.exercises.map(e => e.name.toLowerCase()));
+    s.exercises.push(...CATALOGUE.filter(c => !have.has(c[1].toLowerCase())).map(c => {
+      const { day, inPlan, ...e } = fromCatalogue(c);
+      return e;
+    }));
+    s.v = 9;
+  }
+  if (s.v < 10) {
+    // A few more exercises arrive in the library.
+    const have = new Set(s.exercises.map(e => e.name.toLowerCase()));
+    s.exercises.push(...CATALOGUE.filter(c => !have.has(c[1].toLowerCase())).map(c => {
+      const { day, inPlan, ...e } = fromCatalogue(c);
+      return e;
+    }));
+    s.v = 10;
+  }
   if (s.setupDone) s.seenIntro = true; // the walkthrough is for first launch only
   return s;
 }
@@ -771,28 +839,101 @@ function setWeight(ex, w, why, date = new Date()) {
 }
 
 /* ---------- goals ----------
- * A goal is a target working weight (or reps per set, or assistance) for one exercise by a date. Pace is a straight
- * line from the progress made since the goal was set, so it needs a week of data and some movement to say anything.
+ * Goals are steps, not deadlines. Every lift always has a next step (one increment up), and a bigger target is shown
+ * as the ladder of steps to it. state.goals holds { id, exId, start, target, created }.
  */
+const goalFor = exId => state.goals.find(g => g.exId === exId);
+const stepSize = ex => (isBW(ex) ? (progOf(ex) === 'time' ? 5 : 1) : stepOf(ex) || 2.5);
+// The level after this one: one increment heavier (less assistance on assisted moves), or more reps.
+const nextLevel = (ex, from = levelOf(ex) || 0) => (isAssist(ex) ? Math.max(0, r2(from - stepSize(ex))) : r2(from + stepSize(ex)));
+const reached = (ex, level, target) => (isAssist(ex) ? level <= target : level >= target);
+// Every step from just above `from` up to the target.
+function rungs(ex, from, target) {
+  const out = [];
+  let v = from;
+  while (!reached(ex, v, target) && out.length < 200) {
+    const n = nextLevel(ex, v);
+    if (n === v) break;
+    v = reached(ex, n, target) ? target : n;
+    out.push(v);
+  }
+  return out;
+}
+// Your last set from the latest test at the current weight: the reps that count towards the next step.
+function repProgress(ex) {
+  const bw = isBW(ex), level = levelOf(ex) || 0;
+  for (let i = state.sessions.length - 1; i >= 0; i--) {
+    const en = state.sessions[i].entries.find(x => x.exId === ex.id);
+    if (!en || !en.amrap) continue;
+    if ((bw ? en.reps : en.weight) !== level) break;
+    const last = en.sets[en.sets.length - 1];
+    if (last?.done) return { have: last.reps, need: ex.target };
+  }
+  return { have: 0, need: ex.target };
+}
+function repBar(ex) {
+  const { have, need } = repProgress(ex), u = repUnit(ex);
+  if (!(need > 0)) return '';
+  const bar = need <= 20
+    ? `<span class="rdots">${Array.from({ length: need }, (_, i) => `<i class="${i < have ? 'on' : ''}"></i>`).join('')}</span>`
+    : `<span class="bar"><i style="width:${Math.min(100, have / need * 100)}%"></i></span>`;
+  const text = !have ? `Hit ${need} ${u} on your last set on a test day to move up.`
+    : have >= need ? 'Target hit.' : `${have} of ${need} ${u} on your last test. ${need - have} more and you move up.`;
+  return `${bar}<small>${text}</small>`;
+}
+// A rough range of how long a level is away, or '' when there isn't enough to go on.
+function awayText(ex, level) {
+  const p = goalPlan(ex);
+  if (p.error) return '';
+  const m = monthsToEff(p, p.toEff(level));
+  if (m == null || m > 36) return 'a long game';
+  if (m < 3) {
+    const lo = Math.max(1, Math.round(m * 4.345 * 0.6)), hi = Math.max(lo + 2, Math.round(m * 4.345 * 1.5));
+    return `about ${lo}–${hi} weeks`;
+  }
+  const at = k => new Date(Date.now() + k * MONTH_MS), mon = d => d.toLocaleDateString(undefined, { month: 'short' });
+  const a = at(m * 0.85), b = at(m * 1.25);
+  return a.getFullYear() === b.getFullYear() ? `${mon(a)}–${mon(b)} ${b.getFullYear()}` : `${mon(a)} ${a.getFullYear()} – ${mon(b)} ${b.getFullYear()}`;
+}
+// Landmarks worth aiming for above `above`: plate loads and bodyweight multiples on barbell lifts, else round numbers.
+function landmarks(ex, above) {
+  if (isBW(ex) || isAssist(ex)) return [];
+  const lb = unitOf(ex) === 'lb', bw = latestBW(), step = stepSize(ex);
+  const out = new Map();
+  if (ex.kind === 'main' && loadOf(ex) === 'single') {
+    (lb ? [135, 225, 315, 405, 495] : [60, 100, 140, 180, 220]).forEach((v, i) => out.set(v, `${['one', 'two', 'three', 'four', 'five'][i]} plate${i ? 's' : ''} a side`));
+    if (bw) {
+      [[1, 'your bodyweight'], [1.5, '1.5× bodyweight'], [2, '2× bodyweight']].forEach(([k, label]) => {
+        const v = Math.round((lb ? bw / LB : bw) * k / step) * step;
+        if (!out.has(v)) out.set(v, label);
+      });
+    }
+  } else {
+    const round = lb ? 25 : loadOf(ex) === 'each' ? 5 : 10;
+    for (let k = 1; k <= 3; k++) out.set((Math.floor(above / round) + k) * round, '');
+  }
+  return [...out].filter(([v]) => v > above).sort((a, b) => a[0] - b[0]).slice(0, 3);
+}
 function goalInfo(g) {
   const ex = byId(g.exId);
   if (!ex) return null;
-  const cur = levelOf(ex) ?? 0, lower = isAssist(ex);
-  const span = lower ? g.start - g.target : g.target - g.start;
-  const gained = lower ? g.start - cur : cur - g.start;
-  const done = lower ? cur <= g.target : cur >= g.target;
-  const pct = done ? 1 : span > 0 ? Math.max(0, Math.min(1, gained / span)) : 0;
-  const days = (Date.now() - new Date(g.created).getTime()) / DAY_MS, by = new Date(g.by).getTime();
-  const eta = !done && gained > 0 && days >= 7 ? Date.now() + (span - gained) / (gained / days) * DAY_MS : null;
-  const status = done ? 'Reached' : Date.now() > by ? 'Past the date' : !eta ? 'Too early to tell' : eta <= by ? 'On pace' : 'Behind pace';
-  return { ex, cur, pct, done, eta, by, status };
+  const cur = levelOf(ex) ?? 0, steps = rungs(ex, g.start, g.target);
+  const done = reached(ex, cur, g.target);
+  const cleared = done ? steps.length : steps.filter(v => reached(ex, cur, v)).length;
+  return { ex, cur, steps, cleared, done };
 }
-
-const goalFor = exId => state.goals.find(g => g.exId === exId);
-// The goal shown on the home tile: the nearest deadline that isn't reached yet, else any.
-function topGoal() {
-  const live = state.goals.map(g => ({ g, i: goalInfo(g) })).filter(x => x.i).sort((a, b) => a.i.by - b.i.by);
-  return live.find(x => !x.i.done) || live[0] || null;
+// The lift on the Today card: the day's lift if it has a goal, else any unfinished goal, else the day's lift.
+function focusLift(dayLift) {
+  if (dayLift && goalFor(dayLift.id) && !goalInfo(goalFor(dayLift.id)).done) return dayLift;
+  const open = state.goals.map(goalInfo).find(i => i && !i.done);
+  return open ? open.ex : dayLift;
+}
+function stepCard(ex) {
+  const g = goalFor(ex.id), i = g && goalInfo(g);
+  return `<button class="tl col step-tile" data-action="goalSheet" data-id="${ex.id}">
+    <small>Next step · ${esc(ex.name)}</small><b>${wt(ex, nextLevel(ex))}</b>${repBar(ex)}
+    ${i && !i.done ? `<small class="step-goal">Step ${i.cleared + 1} of ${i.steps.length} to ${wt(ex, g.target)}</small>` : ''}
+  </button>`;
 }
 
 /* ---------- goal planner ----------
@@ -802,8 +943,8 @@ function topGoal() {
  *    is consistent across training studies. No single study gives a monthly rate per level, so PLAN_RATE holds
  *    estimates checked against two anchors: trained men added about 6.5% to their bench in 8 weeks of heavy training
  *    (Schoenfeld et al. 2015), and competitive powerlifters, well past beginner level, added about 10.5–12.8 kg a year
- *    to their bench in competition (Latella et al., 1,896 lifters). The intermediate rate gives about +10 kg a year
- *    from a 62.5 kg bench, in line with that. Once you've logged four weeks, your own progress is blended in.
+ *    to their bench in competition (Latella et al., 1,896 lifters). The intermediate rate gives roughly +25% a year from
+ *    an early-intermediate bench, faster in percentage terms than competitive lifters. Your own progress then counts.
  *    The rate eases off over time (halving over two years) rather than dropping at a level boundary.
  *  - Age: older lifters gain less muscle from the same training (Peterson, Sen & Gordon 2011, 49 studies), so the
  *    rate is scaled down from 40.
@@ -814,7 +955,7 @@ function topGoal() {
  *  - Breaks: strength holds for about three weeks off and then declines (Bosquet et al. 2013 and later reviews), so
  *    every estimate assumes no gap longer than that.
  */
-const PLAN_RATE = [0.05, 0.03, 0.0175, 0.01, 0.005]; // monthly gain in working weight, Beginner to Elite
+const PLAN_RATE = [0.06, 0.04, 0.025, 0.0125, 0.006]; // monthly gain in working weight, Beginner to Elite
 const FREQ_FACTOR = [0.74, 0.74, 0.82, 0.93, 1.08].map(v => v / 0.82); // by times a week each muscle is trained
 // Lifting experience, and the level it implies. Most people past three years are intermediate rather than advanced,
 // so it sits halfway between; strength standards, when they can be used, place you more precisely.
@@ -857,34 +998,36 @@ function goalPlan(ex) {
   const level = trainingLevel(ex), age = state.profile.age;
   const freq = Math.max(1, Math.min(4, Math.round(muscleFreq(state.settings.program, sessionsPerWeek()))));
   const prior = rateFor(level.lvl) * ageFactor(age) * FREQ_FACTOR[freq];
-  // Your own pace over the last 16 weeks, once there are about four weeks and three changes to go on. It counts for
-  // more the longer it runs (up to 60% at four months), and is capped at three times the typical rate in case of typos.
+  // Your own pace over the last 16 weeks, once there are about four weeks and three changes to go on. It drives the
+  // near term and fades over the following months towards the typical rate. A faster pace than typical counts in full
+  // after three months of it; a slower one counts for less, since a stall is often temporary. Capped in case of typos.
   const recent = ex.log.filter(l => Date.now() - new Date(l.d).getTime() < 16 * 7 * DAY_MS);
-  let own = null, ownWeight = 0;
+  let own = null, boost = 0;
   if (recent.length >= 3) {
     const months = (Date.now() - new Date(recent[0].d).getTime()) / MONTH_MS, a = toEff(recent[0].w), b = toEff(cur);
     if (months >= 0.9 && a > 0) {
-      own = Math.max(0, Math.min(3 * prior, Math.pow(b / a, 1 / months) - 1));
-      ownWeight = Math.min(0.6, 0.15 * months);
+      own = Math.max(0, Math.min(Math.max(0.06, 2 * prior), Math.pow(b / a, 1 / months) - 1));
+      boost = (own - prior) * Math.min(1, months / 3) * (own > prior ? 1 : 0.4);
     }
   }
-  const r0 = own == null ? prior : prior * (1 - ownWeight) + own * ownWeight;
   const planned = sessionsPerWeek(), firstDone = state.sessions.length ? new Date(state.sessions[0].date).getTime() : Date.now();
   const weeks = Math.min(8, (Date.now() - firstDone) / (7 * DAY_MS));
   const done = state.sessions.filter(s => Date.now() - new Date(s.date).getTime() < weeks * 7 * DAY_MS).length;
   const adherence = weeks >= 2 ? Math.min(1, done / (planned * weeks)) : null;
-  return { ex, cur, eff: toEff(cur), toEff, fromEff, r0, own, prior, level, age, freq, planned, adherence, lower: assist };
+  return { ex, cur, eff: toEff(cur), toEff, fromEff, boost, own, prior, level, age, freq, planned, adherence, lower: assist };
 }
 
+// The monthly rate `m` months from now: the typical rate, easing off as time goes on, plus what your recent pace adds.
+const rateAt = (p, m) => Math.max(0, p.prior / (1 + m / 24) + p.boost * Math.exp(-m / 4));
 // Projected effective load after `months` of full consistency; the monthly rate tapers as the months go by.
 function projectEff(p, months) {
   let w = p.eff;
-  for (let m = 0; m < months; m += 0.25) w *= 1 + p.r0 / (1 + m / 24) * 0.25;
+  for (let m = 0; m < months; m += 0.25) w *= 1 + rateAt(p, m) * 0.25;
   return w;
 }
 function monthsToEff(p, eff) {
   let w = p.eff, m = 0;
-  while (w < eff && m < 120) { w *= 1 + p.r0 / (1 + m / 24) * 0.25; m += 0.25; }
+  while (w < eff && m < 120) { w *= 1 + rateAt(p, m) * 0.25; m += 0.25; }
   return w >= eff ? m : null;
 }
 // A target rounded to what you can load: the nearest step for the exercise (whole reps for bodyweight moves).
@@ -893,83 +1036,95 @@ function roundTarget(p, v) {
   return Math.round(v / step) * step;
 }
 
-function goalPlanHtml(ex) {
+const rung = (cls, mark, label, note) => `<li class="${cls}"><i>${mark}</i><span>${label}</span><small>${note}</small></li>`;
+
+// The ladder to a goal: every step when there are few, else the next three, two checkpoints and the target.
+function stepsLadder(ex, g) {
+  const i = goalInfo(g), n = i.steps.length, next = i.cleared;
+  let show = i.steps.map((_, k) => k);
+  if (n > 8) {
+    const mid = Math.round((next + n - 1) / 2), late = Math.round((mid + n - 1) / 2);
+    show = [...new Set([next - 1, next, next + 1, next + 2, mid, late, n - 1])].filter(k => k >= 0 && k < n).sort((a, b) => a - b);
+  }
+  const dated = new Set([next, n - 1, ...(n > 3 ? [Math.round((next + n - 1) / 2)] : [])]);
+  return `<ul class="ladder">${show.map(k => {
+    const v = i.steps[k], done = k < i.cleared;
+    return rung(done ? 'done' : k === next ? 'now' : '', done ? '✓' : k + 1, wt(ex, v), done ? '' : dated.has(k) ? awayText(ex, v) : '');
+  }).join('')}</ul>`;
+}
+
+// With no bigger goal: where you started, where you are, the next step and the landmarks above.
+function pathLadder(ex) {
+  const cur = levelOf(ex) || 0, next = nextLevel(ex), start = ex.log[0]?.w;
+  return `<ul class="ladder">
+    ${start != null && start !== cur ? rung('done', '✓', wt(ex, start), 'where you started') : ''}
+    ${rung('done', '✓', wt(ex, cur), 'you are here')}
+    ${rung('now', '', wt(ex, next), 'next')}
+    ${landmarks(ex, next).map(([v, label]) => rung('', '', wt(ex, v), label)).join('')}
+  </ul>`;
+}
+
+// Long-range ranges, kept out of the way, with the optional details that sharpen them.
+function estimateHtml(ex, open) {
   const p = goalPlan(ex);
-  if (p.error) return `<p class="hint">${p.error}</p>`;
-  const sugg = [[8 / 4.345, 'In 8 weeks'], [6, 'In 6 months'], [12, 'In a year']].map(([m, label]) => {
-    const t = Math.max(0, roundTarget(p, p.fromEff(projectEff(p, m))));
-    const moved = p.lower ? t < p.cur : t > p.cur;
-    const by = new Date(Date.now() + m * MONTH_MS).toISOString().slice(0, 10);
-    return moved ? `<button data-action="goalPick" data-t="${t}" data-by="${by}"><small>${label}</small><b>${wt(ex, t)}</b><small>${dShort(by)}</small></button>` : '';
+  const rows = p.error ? `<p class="hint">${p.error}</p>` : [[8 / 4.345, 'In 8 weeks'], [6, 'In 6 months'], [12, 'In a year']].map(([m, label]) => {
+    const gain = projectEff(p, m) - p.eff;
+    const [a, b] = [0.75, 1.3].map(k => Math.max(0, roundTarget(p, p.fromEff(p.eff + gain * k))));
+    return `<div class="row between est"><span>${label}</span><b>${a === b ? wt(ex, a) : `${fmt(Math.min(a, b))}–${wt(ex, Math.max(a, b))}`}</b></div>`;
   }).join('');
-  const li = Math.floor(p.level.lvl), lvlName = p.level.name || (p.level.lvl > li ? `${LEVELS[li]} to ${LEVELS[li + 1].toLowerCase()}` : LEVELS[li]);
-  return `
-  <div class="gplan">
-    <p class="hint"><b>Starting point:</b> ${lvlName} (${p.level.why})${p.age ? `, age ${p.age}` : ''}, each muscle ${p.freq}× a week.
-    ${p.own != null ? 'Blended with your own progress over the last few months.' : 'Your own progress is blended in once you have four weeks of it.'}</p>
-    ${sugg ? `<div class="gsugg">${sugg}</div><p class="hint small">Realistic targets if you train consistently. Tap one to use it.</p>` : '<p class="hint">Not enough room to suggest a target yet.</p>'}
-    <details class="gmore"><summary>Make suggestions more accurate</summary>
-      <div class="form">
-        <label class="field">Age<input type="number" inputmode="numeric" min="13" max="99" value="${state.profile.age ?? ''}" placeholder="optional" data-bind="profAge"></label>
-        <label class="field">Lifting for<select data-bind="profExp"><option value="">Not set</option>${EXP_OPTIONS.map(([v, l]) => `<option value="${v}" ${String(state.profile.exp ?? '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label class="field full">Strength standards<select data-bind="profSex"><option value="">Not set</option><option value="men" ${state.settings.standards === 'men' ? 'selected' : ''}>Men's</option><option value="women" ${state.settings.standards === 'women' ? 'selected' : ''}>Women's</option></select></label>
-      </div>
-      <p class="hint small">Standards only change how your level is placed: men and women gain strength at similar relative rates. Bodyweight comes from your log on the Profile tab.</p>
-    </details>
-  </div>`;
+  return `<details class="gmore" id="gEst" ${open ? 'open' : ''}><summary>Long-range estimate</summary>
+    ${rows}
+    <p class="hint small">A rough range if you keep training, based on your level, age, how often you train and your recent progress. People often beat it.</p>
+    <div class="form">
+      <label class="field">Age<input type="number" inputmode="numeric" min="13" max="99" value="${state.profile.age ?? ''}" placeholder="optional" data-bind="profAge"></label>
+      <label class="field">Lifting for<select data-bind="profExp"><option value="">Not set</option>${EXP_OPTIONS.map(([v, l]) => `<option value="${v}" ${String(state.profile.exp ?? '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="field full">Strength standards<select data-bind="profSex"><option value="">Not set</option><option value="men" ${state.settings.standards === 'men' ? 'selected' : ''}>Men's</option><option value="women" ${state.settings.standards === 'women' ? 'selected' : ''}>Women's</option></select></label>
+    </div>
+  </details>`;
 }
 
-// The verdict for the target and date typed in: how likely it is, and how consistent you'd need to be.
-function goalCheckHtml(ex, target, byStr) {
-  const p = goalPlan(ex);
-  if (p.error || !(target >= 0) || !byStr) return '';
-  const months = (new Date(`${byStr}T12:00`).getTime() - Date.now()) / MONTH_MS;
-  const tEff = p.toEff(target), gainNeeded = tEff - p.eff;
-  if (gainNeeded <= 0) return '<p class="hint">That target is at or past where you are now.</p>';
-  if (months <= 0) return '<p class="hint">Pick a date in the future.</p>';
-  const typical = p.fromEff(projectEff(p, months)), gainTypical = projectEff(p, months) - p.eff;
-  const need = gainNeeded / gainTypical, mTo = monthsToEff(p, tEff);
-  // Progress scales with the sessions you actually do, so the share of typical progress needed is roughly the share
-  // of planned sessions needed (never below 6 in 10: much less than that and progress tends to stall).
-  const tenths = Math.max(6, Math.ceil(need * 10));
-  const sessions = `about ${tenths} in 10 planned sessions (${Math.max(1, Math.round(tenths / 10 * p.planned))} of your ${p.planned} a week)`;
-  let tag, head, body;
-  if (need <= 0.75) { tag = 'good'; head = 'Comfortable'; body = `Achievable even with the odd missed week: ${sessions}, and no break longer than 3 weeks.`; }
-  else if (need <= 0.9) { tag = 'good'; head = 'Realistic'; body = `Needs steady training: ${sessions}, and no break longer than 3 weeks.`; }
-  else if (need <= 1) { tag = 'warn'; head = 'Achievable with full consistency'; body = `Needs nearly every planned session (${p.planned} a week), no break over a week or two, plus enough sleep and protein.`; }
-  else if (need <= 1.3) { tag = 'warn'; head = 'Ambitious'; body = 'Faster than typical for your level. Possible with perfect attendance and good recovery, but don\'t count on it.'; }
-  else { tag = 'warn'; head = 'Unlikely by then'; body = 'This is well beyond typical progress for your level in that time.'; }
-  const pace = `At a typical pace you'd be around <b>${wt(ex, Math.max(0, roundTarget(p, typical)))}</b> by ${dShort(`${byStr}T12:00`)}.`;
-  // A realistic date assumes 9 in 10 sessions. Beyond three years the estimate means little, so say so instead.
-  const realistic = mTo == null ? null : mTo / 0.9;
-  const when = need <= 0.9 ? '' : realistic != null && realistic <= 36
-    ? ` A realistic date for ${wt(ex, target)} is around <b>${dYear(Date.now() + realistic * MONTH_MS)}</b>.`
-    : ` ${wt(ex, target)} is more than three years away at a typical pace, so set a nearer milestone first.`;
-  const recent = p.adherence == null ? '' : `<p class="hint small">Over recent weeks you've done ${Math.round(p.adherence * 100)}% of your planned sessions${p.adherence >= Math.min(1, need) ? ', which is on track for this.' : ', so this would need more consistency than lately.'}</p>`;
-  return `<div class="gcheck"><span class="tag ${tag}">${head}</span><p>${body}</p><p class="hint">${pace}${when}</p>${recent}</div>`;
-}
-const updateGoalCheck = () => { const box = $('#gCheck'), ex = byId($('#gEx')?.value); if (box && ex) box.innerHTML = goalCheckHtml(ex, Number($('#gTarget').value), $('#gBy').value); };
-
-function goalSheetHtml(exId) {
+function goalSheetHtml(exId, estimateOpen) {
   const list = state.exercises.filter(e => e.log.length && !e.hidden);
   const ex = byId(exId) || list.find(e => e.kind === 'main') || list[0];
-  if (!ex) return '<h2>Set a goal</h2><p class="empty">Set a starting weight for an exercise first.</p>';
-  const g = goalFor(ex.id);
-  const by = (g ? new Date(g.by) : new Date(Date.now() + 84 * DAY_MS)).toISOString().slice(0, 10);
+  if (!ex) return '<h2>Your next step</h2><p class="empty">Set a starting weight for an exercise first.</p>';
+  const g = goalFor(ex.id), i = g && goalInfo(g), open = i && !i.done;
+  const cur = levelOf(ex) || 0, start = ex.log[0]?.w ?? cur, gain = r2(isAssist(ex) ? start - cur : cur - start);
+  const best = !isBW(ex) && !isAssist(ex) ? bestsFor(ex.id, state.sessions).e1rm : 0;
+  const away = awayText(ex, nextLevel(ex));
+  const sessionsNeeded = Math.max(1, Math.round(sessionsPerWeek() * 0.7));
+  const picks = landmarks(ex, nextLevel(ex));
+  const toGo = open ? i.steps.length - i.cleared : 0;
   return `
-  <h2>${g ? 'Edit goal' : 'Set a goal'}</h2>
-  <p class="sub">A target for one exercise by a date. Suggestions come from your level, age and training, and Zeed shows whether you're on pace.</p>
-  <div class="form">
-    <label class="field full">Exercise<select id="gEx" data-bind="goalEx">${exerciseOptions(list, ex.id)}</select></label>
+  <h2>${open ? `Goal: ${wt(ex, g.target)}` : esc(ex.name)}</h2>
+  <div class="form"><label class="field full">Exercise<select id="gEx" data-bind="goalEx">${exerciseOptions(list, ex.id)}</select></label></div>
+  <div class="since">
+    <div><b>${gain > 0 ? `${isAssist(ex) ? '−' : '+'}${fmt(gain)} ${isBW(ex) ? repUnit(ex) : unitOf(ex)}` : wt(ex, cur)}</b><small>${gain > 0 ? 'since you started' : 'where you are'}</small></div>
+    ${best ? `<div><b>${wt(ex, Math.round(best))}</b><small>estimated max</small></div>` : ''}
   </div>
-  <div id="gPlan">${goalPlanHtml(ex)}</div>
-  <div class="form">
-    <label class="field">Target (${isBW(ex) ? `${repUnit(ex)} per set` : unitLabel(ex)})<input id="gTarget" type="number" inputmode="decimal" step="0.5" min="0" value="${g?.target ?? ''}" placeholder="now ${fmt(levelOf(ex) || 0)}" data-bind="goalCheck"></label>
-    <label class="field">By<input id="gBy" type="date" value="${by}" data-bind="goalCheck"></label>
-  </div>
-  <div id="gCheck">${g ? goalCheckHtml(ex, g.target, by) : ''}</div>
-  <button class="btn primary block" data-action="saveGoal">Save goal</button>
-  ${g ? `<button class="btn ghost block danger-text" data-action="removeGoal" data-id="${g.id}">Remove goal</button>` : ''}`;
+  <div class="next-step"><small>Next step</small><b>${wt(ex, nextLevel(ex))}</b>${repBar(ex)}${away && away !== 'a long game' ? `<small>At your pace, ${away.startsWith('about') ? `${away} away` : `around ${away}`}.</small>` : ''}</div>
+  ${i && i.done ? `<p class="streak-note">You reached your goal of <b>${wt(ex, g.target)}</b>. Pick the next one below.</p>` : ''}
+  <h3>${open ? `${toGo} step${toGo === 1 ? '' : 's'} to go` : 'Your path'}</h3>
+  ${open ? stepsLadder(ex, g) : pathLadder(ex)}
+  ${open ? `<p class="hint">One step at a time. Dates are rough and update as you train. About ${sessionsNeeded} or more sessions a week keeps you moving.</p>` : ''}
+  <details class="gmore"><summary>${g ? 'Change your goal' : 'Aim for a bigger target'}</summary>
+    ${picks.length ? `<div class="picks">${picks.map(([v]) => `<button class="btn small" data-action="goalPick" data-t="${v}">${wt(ex, v)}</button>`).join('')}</div>` : ''}
+    <div class="form"><label class="field full">Target (${isBW(ex) ? `${repUnit(ex)} per set` : unitLabel(ex)})<input id="gTarget" type="number" inputmode="decimal" step="0.5" min="0" value="${open ? g.target : ''}" placeholder="now ${fmt(cur)}"></label></div>
+    <button class="btn primary block" data-action="saveGoal">Show me the steps</button>
+    ${g ? `<button class="btn ghost block small danger-text" data-action="removeGoal" data-id="${g.id}">Remove goal</button>` : ''}
+  </details>
+  ${estimateHtml(ex, estimateOpen)}`;
+}
+
+// After a workout: the lifts you're following (a goal, or a main lift) that just climbed a step.
+function stepsClearedHtml(s) {
+  const ups = s.outcomes.filter(o => o.status === 'up' && byId(o.exId) && (goalFor(o.exId) || byId(o.exId).kind === 'main')).slice(0, 3);
+  return ups.map(o => {
+    const ex = byId(o.exId), g = goalFor(o.exId), i = g && goalInfo(g);
+    const art = isBW(ex) || isAssist(ex) ? '' : badgeSvg({ id: `step-${o.exId}`, tier: i?.done ? 'gold' : 'silver', shape: 'plate', num: o.to, unit: unitOf(ex).toUpperCase(), earned: true }, 84);
+    const where = i ? (i.done ? 'Goal reached!' : `Step ${i.cleared} of ${i.steps.length} towards ${wt(ex, g.target)}.`) : '';
+    return `<div class="step-done">${art}<div><b>${wt(ex, o.to)} unlocked</b><small>${esc(o.name)}. ${where}</small>
+      <small>Next step: <strong>${wt(ex, nextLevel(ex, o.to))}</strong></small></div></div>`;
+  }).join('');
 }
 
 /* ---------- cardio and rest days ---------- */
@@ -996,7 +1151,7 @@ function daySheetHtml(t) {
   return `
   <h2>${dLong(t)}</h2>
   ${ss.map(s => `<button class="hist" style="margin-top:10px;background:var(--surface-2);box-shadow:none" data-action="openSession" data-id="${s.id}">
-    <span class="${dotCls(s.day)}"></span><div><b>${dayLabel(s.day)}</b><small>${fmt(sessionVolume(s))} ${UNIT} lifted</small></div>${ICON.chev}</button>`).join('')}
+    <span class="${dotCls(s.day)}"></span><div><b>${dayLabel(s.day)}</b><small>${kg(sessionVolume(s))} lifted</small></div>${ICON.chev}</button>`).join('')}
   <div class="detail">${xs.map(x => `<div class="line"><div><b>${x.type === 'rest' ? 'Rest day' : esc(x.kind)}</b>${x.mins ? `<small>${x.mins} min</small>` : ''}</div>
     <button class="btn small" data-action="removeExtra" data-id="${x.id}">Remove</button></div>`).join('')}</div>`;
 }
@@ -1173,8 +1328,8 @@ function finishWorkout() {
   const extended = !milestone && ws.thisWeek === streakMin() && ws.streak > 1 ? ws.streak : 0;
   const fresh = newBadges();
   markBadgesSeen();
-  openSheet(summaryHtml(session, milestone, extended, fresh));
-  if (milestone || session.prs.length || fresh.length) confetti();
+  openFinish({ id: session.id, milestone, extended, fresh });
+  if (milestone || session.prs.length || fresh.length || stepsClearedHtml(session)) confetti();
 }
 
 function discardWorkout() {
@@ -1210,7 +1365,7 @@ function render() {
   keepAwake();
 }
 
-// First-run walkthrough: [icon, title, text]
+// "How it works" in Settings: [icon, title, text]
 const INTRO = [
   ['<svg viewBox="0 0 24 24"><path d="M3 10v4M6.5 7v10M17.5 7v10M21 10v4M6.5 12h11"/></svg>', 'Pick a program',
     'Push/pull/legs, upper/lower, full body, the Arnold split or a bro split. Zeed rotates through its days. Before each one you tick the exercises you\'re doing, and it remembers your choices.'],
@@ -1222,19 +1377,38 @@ const INTRO = [
     'Charts, records, a muscle map, goals and a streak show your progress. Everything is stored on this phone, so export a backup now and then.'],
 ];
 
+// First launch: a black or off-white welcome (following the phone), then three short screens that show rather than tell.
 function viewIntro() {
   setTitle('Welcome');
-  const k = Math.min(ui.intro || 0, INTRO.length - 1), s = INTRO[k], last = k === INTRO.length - 1;
-  return `
-  ${k === 0 ? `<div class="brand">${markSvg('mark big')}<b>Zeed</b><small><bdi lang="ar">زيد</bdi> · a little more every day</small></div>` : ''}
-  <section class="card intro-slide">
-    <span class="ic big">${s[0]}</span>
-    <h2>${s[1]}</h2>
-    <p>${s[2]}</p>
-    <div class="steps">${INTRO.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
-  </section>
-  <button class="btn primary block" data-action="${last ? 'introDone' : 'introNext'}">${last ? 'Set up my plan' : 'Next'}</button>
-  ${last ? '' : '<button class="btn ghost block small" data-action="introDone">Skip</button>'}`;
+  const k = Math.min(ui.intro || 0, 3);
+  if (!k) {
+    return `<div class="onb"><div class="onb-in">
+      <div class="onb-mid">${markSvg('mark onb-mark')}<b class="onb-name">Zeed</b><p>A little more every day.</p>
+        <div class="onb-dots" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i style="background:var(--d${n})"></i>`).join('')}</div></div>
+      <button class="onb-main" data-action="introNext">Get started</button>
+      <button class="onb-link" data-action="import">I have a backup</button>
+    </div></div>`;
+  }
+  const progress = `
+    <div class="onb-card"><small>Barbell Bench Press · 60 kg</small><b>12 reps</b>
+      <div class="onb-reps">${'<i></i>'.repeat(12)}</div><small>Target hit on your last set.</small></div>
+    <span class="onb-arrow" aria-hidden="true">↓</span>
+    <div class="onb-card"><small>Next time</small><b>62.5 kg</b></div>`;
+  const ladder = `<ol class="onb-card onb-ladder">${[['60 kg', 'where you started', 'done'], ['62.5 kg', 'you are here', 'done'], ['65 kg', 'next step', 'next'], ['70 kg', '', ''], ['80 kg', 'your goal', '']]
+    .map(([w, note, cls]) => `<li class="${cls}"><i>${cls === 'done' ? '✓' : ''}</i><b>${w}</b><small>${note}</small></li>`).join('')}</ol>`;
+  const shelf = [{ sym: 'streak', num: 8, tier: 'silver' }, { sym: 'squat', num: 100, tier: 'silver' }, { sym: 'liftoff', of: 1 }, { sym: 'night', of: 1 }, { sym: 'legday', of: 1 }]
+    .map(b => badgeSvg({ of: 6, tier: 'gold', earned: true, ...b }, 84)).join('');
+  const [art, title, text] = [
+    [progress, 'Your last set decides', 'On test days, do as many good reps as you can. Beat the target and the weight goes up next time. No guesswork.'],
+    [ladder, 'One step at a time', 'Every lift has a next step. Set a bigger goal and Zeed shows you the ladder to it.'],
+    [`<div class="onb-shelf">${shelf}</div>`, 'Show up. Collect them.', 'Badges for consistency, big lifts and a few surprises. Everything stays on your phone, so export a backup now and then.'],
+  ][k - 1];
+  return `<div class="onb"><div class="onb-in onb-${k}">
+    <div class="onb-bars">${[1, 2, 3].map(n => `<button data-action="introStep" data-v="${n}" class="${n <= k ? 'on' : ''}" aria-label="Screen ${n} of 3"></button>`).join('')}</div>
+    <div class="onb-mid">${art}<h2>${title}</h2><p>${text}</p></div>
+    <button class="onb-main" data-action="${k === 3 ? 'introDone' : 'introNext'}">${k === 3 ? 'Choose my program' : 'Next'}</button>
+    ${k === 3 ? '<span class="onb-link" aria-hidden="true">&nbsp;</span>' : '<button class="onb-link" data-action="introDone">Skip</button>'}
+  </div></div>`;
 }
 
 // 'auto' follows the phone's light/dark setting; the others force a theme. 'black' was renamed Focus (Black is new).
@@ -1258,7 +1432,7 @@ function confetti() {
   box.className = 'confetti';
   const cols = ['var(--d1)', 'var(--d2)', 'var(--d3)', 'var(--warn)'];
   box.innerHTML = Array.from({ length: 28 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 4]};animation-delay:${Math.random() * 0.35}s;animation-duration:${1.1 + Math.random() * 0.9}s;transform:rotate(${Math.random() * 360}deg)"></i>`).join('');
-  $('#sheet .panel').prepend(box);
+  $('#finish .fin-in').prepend(box);
   setTimeout(() => box.remove(), 2600);
 }
 
@@ -1295,6 +1469,8 @@ function viewSetup() {
     <p>On test days the last set of every exercise is an <b>AMRAP</b> set: as many reps as you can with good form.
     Hit the rep target and that exercise moves up next time, and the more reps you beat it by, the bigger the jump. Land in your rep range and you stay. Fall below it and the weight drops.</p>
   </section>
+  <h3 class="month">Units</h3>
+  <div class="seg">${['kg', 'lb'].map(u => `<button data-action="setUnits" data-v="${u}" class="${units() === u ? 'on' : ''}">${u === 'lb' ? 'Pounds (lb)' : 'Kilograms (kg)'}</button>`).join('')}</div>
   <h3 class="month">Program</h3>
   <div class="prog-grid">${programCards(id, 'setupProgram')}</div>
   <section class="card">
@@ -1332,7 +1508,7 @@ function viewToday() {
   const st = weekStats(), left = streakMin() - st.thisWeek;
   // Featured lift: the day's recommended big lift (whichever version is in use), else the first exercise in the plan.
   const lift = [...recFor(day), ...exs].find(e => e && e.log.length);
-  const tg = topGoal();
+  const follow = focusLift(lift); // the lift on the next-step card
   const mw = muscleWeek(weekStart(new Date()));
   const ms = programMuscles().map(m => ({ m, sets: mw[m].sets }));
   const xw = extrasThisWeek(), cardioMin = xw.reduce((t, x) => t + (x.mins || 0), 0), restDays = xw.filter(x => x.type === 'rest').length;
@@ -1371,6 +1547,8 @@ function viewToday() {
       </div>
     </section>
 
+    ${follow ? stepCard(follow) : ''}
+
     <button class="tl" data-action="tab" data-tab="history" aria-label="${week} of ${goal} workouts this week">
       <svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="29"/><circle class="fg" ${week ? '' : 'visibility="hidden"'} cx="36" cy="36" r="29" stroke-dasharray="${Math.min(1, week / goal) * 182.2} 182.2" transform="rotate(-90 36 36)"/></svg>
       <span><b>${week}/${goal}</b><small>this week</small></span>
@@ -1379,16 +1557,6 @@ function viewToday() {
       <span class="flame ${st.streak ? 'lit' : ''}">${ICON.flame}</span>
       <span><b>${st.streak} week${st.streak === 1 ? '' : 's'}</b><small>${left > 0 && state.sessions.length ? `${left} more ${st.streak ? 'keeps it' : 'starts one'}` : 'streak'}</small></span>
     </button>
-
-    ${lift ? `<button class="tl col" data-action="goLift" data-id="${lift.id}">
-      <small>${esc(lift.name)}</small><b>${isBW(lift) ? wt(lift, lift.reps) : wt(lift, lift.weight)}</b>${sparkline(lift)}
-    </button>` : ''}
-    ${tg ? `<button class="tl col" data-action="goalSheet" data-id="${tg.i.ex.id}">
-      <small>Goal · ${esc(tg.i.ex.name)}</small><b>${wt(tg.i.ex, tg.g.target)}</b>
-      <span class="bar"><i style="width:${Math.round(tg.i.pct * 100)}%"></i></span><small>${Math.round(tg.i.pct * 100)}% · ${tg.i.status.toLowerCase()}</small>
-    </button>` : `<button class="tl col" data-action="goalSheet">
-      <small>Goal</small><b>Set a goal</b><small>A target lift by a date, with pace tracking</small>
-    </button>`}
 
     <button class="tl col wide" data-action="tab" data-tab="progress">
       <small>Sets per muscle this week · ${ms.filter(x => x.sets >= 10).length} of ${ms.length} at 10+</small>
@@ -1639,7 +1807,7 @@ function entryCard(en, i) {
   </section>`;
 }
 
-const convHtml = en => `${wt(en, en.weight)} = <b>${fmt(Math.round(toKg(en, en.weight) * 10) / 10)} kg</b>`;
+const convHtml = en => units() === 'lb' ? '' : `${wt(en, en.weight)} = <b>${fmt(Math.round(toKg(en, en.weight) * 10) / 10)} kg</b>`;
 
 // Plate calculator for barbell lifts: the heaviest plates first, per side, on your bar.
 const BARBELL = new Set(['Barbell Bench Press', 'Overhead Press', 'Barbell Row', 'Barbell Curl', 'Back Squat', 'Deadlift',
@@ -1721,27 +1889,111 @@ function outcomeLi(o) {
   return `<li><span class="ic ${rows[0]}">${rows[1]}</span><div><b>${esc(o.name)}</b><small>${rows[2]}</small></div>${rows[3]}</li>`;
 }
 
-function summaryHtml(s, milestone, extended, fresh = []) {
-  const mins = Math.max(1, Math.round((new Date(s.date) - s.start) / 60000));
-  const ups = s.outcomes.filter(o => o.status === 'up').length;
-  return `
-  <h2>${slot(s.day).title} done</h2>
-  <p class="sub">${dLong(s.date)} · ${mins} min · ${fmt(sessionVolume(s))} ${UNIT} lifted</p>
-  ${milestone ? celebrateHtml(milestone) : ''}
-  ${newBadgesHtml(fresh)}
-  ${extended ? `<p class="streak-note">That's ${streakMin()} workouts this week. Your streak is now <b>${extended} weeks</b>.</p>` : ''}
-  ${shareCta(s)}
-  ${prsHtml(s)}
-  ${s.test
-    ? `<p class="hint">${ups ? `${ups} exercise${ups > 1 ? 's' : ''} moving up next time.` : 'No increases this time. Same weights, beat the reps.'}</p>
-       <ul class="outcomes">${s.outcomes.map(outcomeLi).join('')}</ul>`
-    : '<p class="hint">Volume day logged. Weights unchanged.</p>'}
-  ${s.energy || s.note ? `<p class="hint">${s.energy ? `Energy: <b>${ENERGY[s.energy - 1]}</b>` : ''}${s.energy && s.note ? ' · ' : ''}${s.note ? esc(s.note) : ''}</p>` : ''}
-  <button class="btn primary block" data-action="closeSheet">Done</button>
-  ${undoSnap ? '<button class="btn ghost block small" data-action="undo">Undo finish (back to the workout)</button>' : ''}`;
+const ENERGY = ['Drained', 'Low', 'OK', 'Good', 'Great'];
+
+/* ---------- workout done: two full screens in the day's colour ----------
+ * 1: what you did, anything to celebrate and what moves up. 2: share it, rate it, add a note.
+ * The boxes are see-through tints that look the same in every theme. */
+let fin = null;
+
+function openFinish(data) {
+  fin = { ...data, step: 1 };
+  document.body.classList.add('finishing');
+  drawFinish();
 }
 
-const ENERGY = ['Drained', 'Low', 'OK', 'Good', 'Great'];
+function closeFinish() {
+  fin = null;
+  $('#finish').hidden = true;
+  $('#finish').innerHTML = '';
+  document.body.classList.remove('finishing');
+}
+
+// Dark text on light day colours (lime, yellow), white on the rest.
+function isLight(colour) {
+  const m = /^#([0-9a-f]{6})$/i.exec(colour);
+  if (!m) return false;
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45;
+}
+
+function drawFinish() {
+  const s = state.sessions.find(x => x.id === fin.id), el = $('#finish');
+  if (!s) return closeFinish();
+  const colour = cardTint(slot(s.day).c);
+  el.style.setProperty('--day', colour);
+  el.classList.toggle('light', isLight(colour));
+  el.hidden = false;
+  el.innerHTML = `<div class="fin-in">
+    <div class="fin-bars">${[1, 2].map(n => `<button data-action="finStep" data-v="${n}" class="${n <= fin.step ? 'on' : ''}" aria-label="Screen ${n} of 2"></button>`).join('')}</div>
+    ${fin.step === 1 ? finishSummary(s) : finishShare(s)}
+  </div>`;
+  el.scrollTop = 0;
+  drawThumbs();
+}
+
+function finishSummary(s) {
+  const mins = Math.max(1, Math.round((new Date(s.date) - s.start) / 60000));
+  const sets = s.entries.reduce((n, en) => n + en.sets.filter(st => st.done).length, 0);
+  const volume = Math.round(inUnits(sessionVolume(s)));
+  const ups = s.outcomes.filter(o => o.status === 'up'), rest = s.outcomes.filter(o => o.status !== 'up');
+  const prs = new Map((s.prs || []).map(p => [p.exId, p]));
+  // Records on lifts in the "moving up" list are tagged there; any others are listed on their own.
+  const others = (s.prs || []).filter(p => !ups.some(o => o.exId === p.exId));
+  const same = rest.every(o => o.status === 'hold' || o.status === 'skipped');
+  const line = !s.test ? 'Volume day in the bank.' : ups.length ? 'You added a little more.' : 'Same weights next time. Beat the reps.';
+  return `
+  <h2>${slot(s.day).title} done</h2>
+  <p class="fin-line">${line}</p>
+  <div class="fin-stats">
+    <div class="fin-box"><b>${mins} min</b><small>time</small></div>
+    <div class="fin-box"><b>${fmt(volume)}</b><small>${units()} lifted</small></div>
+    <div class="fin-box"><b>${sets}</b><small>set${sets === 1 ? '' : 's'}</small></div>
+  </div>
+  ${fin.milestone ? celebrateHtml(fin.milestone) : ''}
+  ${stepsClearedHtml(s)}
+  ${newBadgesHtml(fin.fresh)}
+  ${fin.extended ? `<p class="fin-box fin-note">That's ${streakMin()} workouts this week. Your streak is now <b>${fin.extended} weeks</b>.</p>` : ''}
+  ${ups.length ? `<h3>${ups.length} moving up</h3>${ups.map(o => upRow(o, prs.has(o.exId))).join('')}` : ''}
+  ${others.length ? prsHtml({ prs: others }) : ''}
+  ${rest.length ? `<details class="fin-rest"><summary>${rest.length} ${same ? 'staying the same' : 'not moving up'} · tap to see</summary>
+    <ul class="outcomes fin-box">${rest.map(outcomeLi).join('')}</ul></details>` : ''}
+  ${!s.test ? '<p class="fin-small">Weights stay the same until your next test day.</p>' : ''}
+  <div class="fin-foot"><button class="fin-main" data-action="finStep" data-v="2">Next</button></div>`;
+}
+
+function upRow(o, pr) {
+  const X = unitSrc(o), en = state.sessions.find(x => x.id === fin.id).entries.find(e => e.exId === o.exId);
+  const did = isBW(X) ? `${o.reps} ${repUnit(X)}` : `${wt(X, en ? en.weight : o.from)} × ${o.reps} reps`;
+  const next = isAssist(X) && o.to === 0 ? 'No help' : wt(X, o.to);
+  return `<div class="fin-box fin-up"><div><b>${esc(o.name)}${pr ? ' <em>PR</em>' : ''}</b><small>${did}</small></div><strong>${next}</strong></div>`;
+}
+
+function finishShare(s) {
+  return `
+  <h2>Share it</h2>
+  <button class="fin-card" data-action="shareWorkout" data-id="${s.id}" aria-label="Open the summary picture"><canvas data-thumb="${s.id}"></canvas></button>
+  <label class="fin-soft">Add my own photo<input type="file" accept="image/*" data-bind="finPhoto" hidden></label>
+  <div class="energy fin-energy" role="group" aria-label="How did it feel?">${ENERGY.map((l, k) => `<button data-action="finEnergy" data-v="${k + 1}" class="${s.energy === k + 1 ? 'on' : ''}" aria-pressed="${s.energy === k + 1}">${l}</button>`).join('')}</div>
+  <textarea class="fin-box" data-bind="finNote" rows="2" placeholder="Add a note…" aria-label="Note about this workout">${esc(s.note || '')}</textarea>
+  <div class="fin-foot">
+    <button class="fin-main" data-action="finShare">Share picture</button>
+    <button class="fin-link" data-action="finDone">Done</button>
+    ${undoSnap ? '<button class="fin-link small" data-action="undo">Undo finish (back to the workout)</button>' : ''}
+  </div>`;
+}
+
+// Saves a rating or note made on the done screen, and keeps it if you then undo the finish.
+function finSet(key, value) {
+  const s = state.sessions.find(x => x.id === fin.id);
+  if (!s) return;
+  if (value) s[key] = value; else delete s[key];
+  save();
+  if (undoSnap) {
+    const snap = JSON.parse(undoSnap);
+    if (snap.active?.id === s.id) { snap.active[key] = value || undefined; undoSnap = JSON.stringify(snap); }
+  }
+}
 
 function prsHtml(s) {
   if (!s.prs?.length) return '';
@@ -1761,7 +2013,7 @@ function viewHistory() {
     return `${head}<button class="hist" data-action="openSession" data-id="${s.id}">
       <span class="${dotCls(s.day)}"></span>
       <div><b>${dayLabel(s.day)} ${s.test ? '<span class="tag">AMRAP</span>' : ''}</b>
-      <small>${dLong(s.date)} · ${fmt(sessionVolume(s))} ${UNIT}${ups ? ` · ${ups} up` : ''}${s.energy ? ` · ${ENERGY[s.energy - 1]}` : ''}</small></div>${ICON.chev}</button>`;
+      <small>${dLong(s.date)} · ${kg(sessionVolume(s))}${ups ? ` · ${ups} up` : ''}${s.energy ? ` · ${ENERGY[s.energy - 1]}` : ''}</small></div>${ICON.chev}</button>`;
   }).join('');
 }
 
@@ -1902,7 +2154,7 @@ function monthSummaryHtml(off) {
 function sessionDetailHtml(s) {
   return `
   <h2><span class="${dotCls(s.day)}"></span> ${slot(s.day).title}</h2>
-  <p class="sub">${dLong(s.date)} · ${s.test ? 'AMRAP test' : 'Volume day'} · ${fmt(sessionVolume(s))} ${UNIT}</p>
+  <p class="sub">${dLong(s.date)} · ${s.test ? 'AMRAP test' : 'Volume day'} · ${kg(sessionVolume(s))}</p>
   ${shareCta(s)}
   <div class="detail">${s.entries.map(en => `
     <div class="line"><div><b>${esc(en.name)}</b><small>${en.sets.filter(x => x.done).map(x => x.reps).join(' · ') || 'not done'}${isBW(unitSrc(en)) ? ` ${repUnit(unitSrc(en))}` : ''}${en.amrap ? ' (last set AMRAP)' : ''}</small></div>
@@ -2055,7 +2307,7 @@ function howHtml() {
   const rows = [6, 7, 8, 10, 12, 13, 14, 15, 18].map(r => {
     const n = progression(ex, r);
     const label = { up: `+${fmt(r2(n.to - ex.weight))}`, hold: 'same', down: `−${fmt(r2(ex.weight - n.to))}` }[n.status];
-    return `<tr><td>${r}</td><td>${kg(n.to)}</td><td class="${n.status === 'up' ? 'up-txt' : 'muted'}">${label}</td></tr>`;
+    return `<tr><td>${r}</td><td>${fmt(n.to)} kg</td><td class="${n.status === 'up' ? 'up-txt' : 'muted'}">${label}</td></tr>`;
   }).join('');
   return `
   <h2>How progression works</h2>
@@ -2149,7 +2401,7 @@ function weeklyVolume(weeks = 10) {
     const c = cols.find(c => Math.abs(c.x - t) < DAY_MS);
     if (!c) continue;
     const k = DAYS_NOW().includes(s.day) ? s.day : OTHER;
-    c.parts[k] = (c.parts[k] || 0) + sessionVolume(s);
+    c.parts[k] = (c.parts[k] || 0) + Math.round(inUnits(sessionVolume(s)));
     seen.add(k);
   }
   const days = [...(seen.has(OTHER) ? [OTHER] : []), ...DAYS_NOW().filter(d => seen.has(d))];
@@ -2192,12 +2444,12 @@ function viewProgress() {
     <select class="pick" data-bind="pickEx" aria-label="Exercise">${exerciseOptions(tracked, ex.id)}</select>
   </div>
   <div class="headline"><b>${wt(ex, levelOf(ex))}${bw ? ' per set' : ''}</b>
-    <span>${unitOf(ex) === 'lb' && !bw ? `(${fmt(Math.round(toKg(ex, ex.weight) * 10) / 10)} kg) ` : ''}${change === null ? `current working ${bw ? u : 'weight'}` : `from ${wt(ex, start)}${change ? `, <span class="up-txt">${change > 0 ? '+' : ''}${change}%</span>` : ''}`}</span></div>
+    <span>${unitOf(ex) === 'lb' && !bw && units() === 'kg' ? `(${fmt(Math.round(toKg(ex, ex.weight) * 10) / 10)} kg) ` : ''}${change === null ? `current working ${bw ? u : 'weight'}` : `from ${wt(ex, start)}${change ? `, <span class="up-txt">${change > 0 ? '+' : ''}${change}%</span>` : ''}`}</span></div>
 
   ${(() => {
     const g = goalFor(ex.id), i = g && goalInfo(g);
-    return `<div class="goal-line"><span>${i ? `Goal: <b>${wt(ex, g.target)}</b> by ${dShort(g.by)} · ${i.status}${i.eta && !i.done ? ` (${dShort(i.eta)} at this rate)` : ''}` : 'No goal for this exercise'}</span>
-      <button class="btn small" data-action="goalSheet" data-id="${ex.id}">${i ? 'Edit' : 'Set goal'}</button></div>`;
+    return `<div class="goal-line"><span>Next step: <b>${wt(ex, nextLevel(ex))}</b>${i && !i.done ? ` · goal ${wt(ex, g.target)}` : i ? ' · goal reached' : ''}</span>
+      <button class="btn small" data-action="goalSheet" data-id="${ex.id}">See path</button></div>`;
   })()}
   <section class="card chart-card"><h3>${bw ? (u === 's' ? 'Hold per set' : 'Reps per set') : isAssist(ex) ? 'Assistance' : 'Working weight'}</h3><p class="sub">${isAssist(ex) ? 'Steps down each time you hit the AMRAP target. Lower is better.' : 'Steps up each time you hit the AMRAP target'}</p><div class="chart" id="cWeight"></div></section>
   <section class="card chart-card"><h3>${u === 's' ? 'Max hold' : 'AMRAP reps'}</h3><p class="sub">Last set on test days against the target</p><div class="chart" id="cAmrap"></div>
@@ -2280,10 +2532,10 @@ function bodyCard() {
     ${bw ? `<div class="pstats bw3">
       <div><b>${kg(first)}</b><small>start · ${dShort(state.body[0].d)}</small></div>
       <div><b>${kg(bw)}</b><small>now</small></div>
-      <div><b>${diff > 0 ? '+' : diff < 0 ? '−' : ''}${fmt(Math.abs(diff))} ${UNIT}</b><small>change</small></div>
+      <div><b>${diff > 0 ? '+' : diff < 0 ? '−' : ''}${fmt(r1(inUnits(Math.abs(diff))))} ${units()}</b><small>change</small></div>
     </div>` : '<p class="sub">Weigh in now and then, ideally in the morning</p>'}
     ${state.body.length ? '<div class="chart" id="cBody"></div>' : ''}
-    <div class="row" style="margin-top:10px"><label class="wt-in"><input id="bwIn" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${bw ?? 'kg'}"><em>${UNIT}</em></label>
+    <div class="row" style="margin-top:10px"><label class="wt-in"><input id="bwIn" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${bw ? r1(inUnits(bw)) : units()}"><em>${units()}</em></label>
       <button class="btn small" data-action="logBW">${loggedToday ? 'Update today' : 'Log weight'}</button></div></section>`;
 }
 
@@ -2312,112 +2564,262 @@ const heaviestKg = name => {
   return e ? loadKg(e, bestsFor(e.id, state.sessions).heavy || 0) : 0;
 };
 
-/* Badges. Each group has its own shape (streaks a shield, workouts a medal, records a rosette, strength a weight
- * plate) and each step up a group moves through bronze, silver, gold and platinum. Earned badges show their number
- * in the brand font; locked ones are an outline with a ring filling up as you get closer. */
+/* Badges. Eight families that level up (bronze to platinum), and one-off badges with a bit of personality. Every
+ * badge is the same frame with its own symbol (icons/badges.png); earned ones are metal with the level on them,
+ * locked ones an outline with a ring filling as you get closer. */
 const TIERS = {
   bronze: ['#e3a565', '#9a5b26'], silver: ['#eef1f4', '#8e979f'], gold: ['#ffd866', '#c68a0c'], platinum: ['#e6f3ff', '#7e9fd1'],
 };
-const tierOf = (i, n) => (i === n - 1 && n > 3 ? 'platinum' : ['bronze', 'bronze', 'silver', 'silver', 'gold', 'gold', 'gold'][Math.min(6, Math.floor(i * 6 / Math.max(1, n - 1)))]);
-
-function badges() {
-  const n = state.sessions.length, best = bestStreak();
-  const prs = state.sessions.reduce((t, s) => t + (s.prs?.length || 0), 0);
-  const group = (name, steps, make) => steps.map((w, i) => ({ group: name, tier: tierOf(i, steps.length), need: w, ...make(w, i) }));
-  const list = [
-    ...group('Consistency', MILESTONES.map(m => m[0]), w => ({ shape: 'shield', title: `${w}-week streak`, sub: MILESTONES.find(m => m[0] === w)[1], num: w, unit: 'WEEKS', have: best,
-      what: `${w} weeks in a row with ${streakMin()}+ workouts each week.` })),
-    ...group('Workouts', [1, 10, 25, 50, 100, 250, 500], w => ({ shape: 'medal', title: w === 1 ? 'First workout' : `${w} workouts`, num: w, unit: w === 1 ? 'WORKOUT' : 'WORKOUTS', have: n,
-      what: w === 1 ? 'Finish your first workout.' : `Finish ${w} workouts.` })),
-    ...group('Records', [1, 10, 25, 50, 100], w => ({ shape: 'rosette', title: w === 1 ? 'First record' : `${w} records`, num: w, unit: w === 1 ? 'RECORD' : 'RECORDS', have: prs,
-      what: w === 1 ? 'Set your first personal record.' : `Set ${w} personal records.` })),
-    // Plate milestones: one 20 kg plate a side on bench (60 kg with the bar), two on squat (100 kg), three on deadlift (140 kg).
-    ...[['Barbell Bench Press', 'One-plate bench', 60, 1], ['Back Squat', 'Two-plate squat', 100, 2], ['Deadlift', 'Three-plate deadlift', 140, 3]]
-      .map(([ex, title, kgNeed, plates], i) => ({ group: 'Strength', tier: ['bronze', 'silver', 'gold'][i], shape: 'plate', title, num: kgNeed, unit: 'KG', need: kgNeed,
-        have: heaviestKg(ex), what: `Lift a ${kgNeed} kg ${ex.toLowerCase()} set: ${plates} × 20 kg plate${plates > 1 ? 's' : ''} a side on a 20 kg bar.`, ex })),
-  ];
-  return list.map(b => ({ ...b, id: `${b.group}-${b.need}`, earned: b.have >= b.need }));
-}
-
-// When a badge was earned: the session that took you past it (streaks: the week the run reached its length).
-function earnedOn(b) {
-  if (!b.earned) return null;
-  if (b.group === 'Workouts') return state.sessions[b.need - 1]?.date;
-  if (b.group === 'Records') { let t = 0; for (const s of state.sessions) { t += s.prs?.length || 0; if (t >= b.need) return s.date; } }
-  if (b.group === 'Strength') { const e = state.exercises.find(x => x.name === b.ex); return state.sessions.find(s => s.entries.some(en => en.exId === e?.id && en.sets.some(st => st.done && st.reps > 0) && loadKg(e, en.weight) >= b.need))?.date; }
-  if (b.group === 'Consistency') {
-    const counts = new Map(), min = streakMin();
-    state.sessions.forEach(s => { const k = weekStart(s.date).getTime(); counts.set(k, (counts.get(k) || 0) + 1); });
-    const w = weekStart(state.sessions[0].date); let run = 0;
-    while (w.getTime() <= Date.now()) { run = (counts.get(w.getTime()) || 0) >= min ? run + 1 : 0; if (run >= b.need) return new Date(w.getTime() + 6 * DAY_MS).toISOString(); w.setDate(w.getDate() + 7); }
-  }
-  return null;
-}
-
-// The badge itself, as an SVG: shape, tier finish, number and unit; or a locked outline with a progress ring.
-const BADGE_SHAPES = {
-  shield: 'M50 6 L86 18 V48 C86 70 70 86 50 95 C30 86 14 70 14 48 V18 Z',
-  medal: 'M50 10 A40 40 0 1 1 49.9 10 Z',
-  rosette: Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12 - Math.PI / 2, r = i % 2 ? 37 : 44; return `${i ? 'L' : 'M'}${(50 + r * Math.cos(a)).toFixed(1)} ${(52 + r * Math.sin(a)).toFixed(1)}`; }).join('') + 'Z',
-  plate: 'M50 8 A42 42 0 1 1 49.9 8 Z',
+const TIER_NAMES = ['bronze', 'silver', 'gold', 'platinum'];
+// One-off badges each have their own colour (light, dark, symbol); the levelled ones keep the metals.
+const ONE_COLORS = {
+  comeback: ['#7ee0a8', '#159a66', '#06281a'], week: ['#8fd3ff', '#2f7fe6', '#071d3d'], balanced: ['#7ff0e0', '#0f9f9a', '#032b2a'],
+  rest: ['#8f86ff', '#3b2a9e', '#ffffff'], early: ['#ffd36b', '#ff7a3d', '#3d1500'],
+  night: ['#4a4f8f', '#14163a', '#ffe08a'], big3: ['#ff7ac8', '#a5177f', '#ffffff'], over: ['#fff07a', '#f5a400', '#3a2600'],
+  hat: ['#c79bff', '#6a2fc2', '#ffffff'], revenge: ['#ff8a5c', '#c3161c', '#ffffff'], liftoff: ['#6fb6ff', '#1b3fae', '#ffffff'],
+  ownweight: ['#ffb38a', '#e2562b', '#331004'], statue: ['#dfe6ee', '#7d8b9c', '#16202c'], legday: ['#a8f06a', '#4c9a12', '#132b02'],
+  weekend: ['#ff9ec0', '#d12b6c', '#ffffff'], fresh: ['#c6f78a', '#2fae4e', '#0b2c10'], engine: ['#ff8f9c', '#d81f4a', '#ffffff'],
+  explorer: ['#9be8c8', '#1f7a63', '#ffffff'], diary: ['#f5d9a8', '#b07a3c', '#2e1a04'], round: ['#a6c8ff', '#4b62e0', '#ffffff'],
+  palindrome: ['#e5b3ff', '#8b3fd1', '#ffffff'], zeed: ['#3a3d44', '#0f1113', '#ffffff'],
+  scale: ['#b8f1ff', '#2aa7c9', '#06303b'],
 };
-function badgeSvg(b, size = 72) {
-  const uid = `b${b.id.replace(/\W/g, '')}${size}`, [c1, c2] = TIERS[b.tier], d = BADGE_SHAPES[b.shape];
-  const fs = b.num >= 100 ? 26 : 32;
-  const ribbon = b.shape === 'medal' ? `<path d="M34 78 L26 100 L38 94 L46 104 L50 84 Z M66 78 L74 100 L62 94 L54 104 L50 84 Z" fill="${b.earned ? c2 : 'none'}" stroke="${b.earned ? 'none' : 'currentColor'}" stroke-width="2" opacity="${b.earned ? 1 : 0.35}"/>` : '';
-  const plateRings = b.shape === 'plate' ? `<circle cx="50" cy="50" r="33" fill="none" stroke="${b.earned ? 'rgba(0,0,0,.18)' : 'currentColor'}" stroke-width="2" opacity="${b.earned ? 1 : 0.3}"/>` : '';
-  if (!b.earned) {
-    const pct = Math.max(0, Math.min(1, b.have / b.need)), C = 2 * Math.PI * 47;
-    return `<svg class="bsvg locked" viewBox="0 0 100 106" width="${size}" height="${size * 1.06}" aria-hidden="true">
-      <circle cx="50" cy="52" r="47" fill="none" stroke="currentColor" stroke-width="3" opacity=".12"/>
-      <circle cx="50" cy="52" r="47" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(pct * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 52)"/>
-      ${ribbon}<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".35" transform="translate(9 9.5) scale(.82)"/>${plateRings.replace(/cx="50" cy="50"/g, 'cx="50" cy="50" transform="translate(9 9.5) scale(.82)"')}
-      <text x="50" y="${b.shape === 'plate' ? 56 : 56}" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="${fs * 0.8}" fill="currentColor" opacity=".4">${b.num}</text></svg>`;
+// Cell of each symbol in the symbol image (4 across). The Zeed mark is drawn from its own path.
+const SYMBOLS = ['streak', 'workouts', 'up', 'bench', 'squat', 'deadlift', 'ohp', 'total', 'comeback', 'week', 'balanced', 'goal', 'rest', 'early', 'night', 'big3', 'over', 'hat', 'revenge', 'liftoff', 'ownweight', 'statue', 'legday', 'weekend', 'fresh', 'engine', 'explorer', 'diary', 'round', 'palindrome', 'scale'];
+
+// Lift levels follow plates on the bar, in your unit.
+const LIFT_LEVELS = {
+  bench: { ex: 'Barbell Bench Press', kg: [40, 60, 80, 100, 120, 140], lb: [95, 135, 185, 225, 275, 315] },
+  squat: { ex: 'Back Squat', kg: [60, 100, 140, 180, 220], lb: [135, 225, 315, 405, 495] },
+  deadlift: { ex: 'Deadlift', kg: [60, 100, 140, 180, 220, 260], lb: [135, 225, 315, 405, 495, 585] },
+  ohp: { ex: 'Overhead Press', kg: [30, 40, 50, 60, 80, 100], lb: [65, 95, 115, 135, 185, 225] },
+};
+
+// Every goal ever reached. Setting a new goal or removing one keeps the ones already climbed.
+const reachedGoals = () => new Set([...(state.goalsDone || []), ...state.goals.filter(g => goalInfo(g)?.done).map(g => g.id)]);
+const keepReachedGoals = () => { state.goalsDone = [...reachedGoals()]; };
+function badgeFamilies() {
+  const lb = units() === 'lb';
+  const ups = state.exercises.reduce((n, e) => n + e.log.filter(l => l.why === 'up').length, 0);
+  const lifted = inUnits(state.sessions.reduce((t, s) => t + sessionVolume(s), 0));
+  const lift = (key, title) => {
+    const f = LIFT_LEVELS[key], bw = latestBW(), best = heaviestKg(f.ex);
+    return { key, sym: key, title, levels: f[units()], unit: units(), have: Math.round(inUnits(best) * 10) / 10,
+      what: `The heaviest ${f.ex.toLowerCase()} set you've done.${bw && best ? ` Right now that's ${(best / bw).toFixed(2)}× your bodyweight.` : ''}` };
+  };
+  return [
+    { key: 'streak', sym: 'streak', title: 'Consistency', levels: [2, 4, 8, 16, 30, 52], unit: 'weeks', have: bestStreak(), what: `Weeks in a row with ${streakMin()}+ workouts.` },
+    { key: 'workouts', sym: 'workouts', title: 'Workouts', levels: [1, 10, 25, 50, 100, 200, 365], unit: 'workouts', have: state.sessions.length, what: 'Workouts finished.' },
+    { key: 'up', sym: 'up', title: 'Moving up', levels: [1, 10, 25, 50, 100], unit: 'increases', have: ups, what: 'Times an exercise moved up.' },
+    lift('bench', 'Bench press'), lift('squat', 'Squat'), lift('deadlift', 'Deadlift'), lift('ohp', 'Overhead press'),
+    { key: 'total', sym: 'total', title: 'Total lifted', levels: lb ? [25000, 100000, 250000, 1000000, 2500000] : [10000, 50000, 100000, 500000, 1000000], unit: units(), have: Math.round(lifted),
+      what: `Every rep, added up. A blue whale weighs about ${lb ? '330,000 lb' : '150,000 kg'}.` },
+    { key: 'goal', sym: 'goal', title: 'Called it', names: ['Called it', 'Told you so', 'Fortune teller', 'Time traveller'], levels: [1, 3, 5, 10], unit: 'goals',
+      have: Math.max(reachedGoals().size, (state.badgesSeen || []).includes('one-goal') ? 1 : 0), what: 'Goals reached by climbing every step.' },
+  ];
+}
+
+// More one-offs: performance, habits, and three secret ones that stay hidden until earned.
+// Each is [key, title, what, met, have, need, unit, secret].
+function moreOneOffs() {
+  const ss = state.sessions;
+  const entries = ss.flatMap(s => s.entries);
+  const done = en => en.sets.filter(x => x.done && x.reps > 0);
+  const nameOf = en => byId(en.exId)?.name || en.name;
+  const legWeeks = new Set(ss.filter(s => slot(s.day).muscles.includes('quads')).map(s => weekStart(s.date).getTime()));
+  let legRun = 0;
+  for (const k of legWeeks) {
+    let n = 0;
+    const w = new Date(k);
+    while (legWeeks.has(w.getTime())) { n++; w.setDate(w.getDate() + 7); }
+    legRun = Math.max(legRun, n);
   }
-  return `<svg class="bsvg" viewBox="0 0 100 106" width="${size}" height="${size * 1.06}" aria-hidden="true">
-    <defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
-      <linearGradient id="${uid}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-    ${ribbon}<path d="${d}" fill="url(#${uid})" stroke="${c2}" stroke-width="2"/>
-    <path d="${d}" fill="url(#${uid}h)" transform="translate(50 50) scale(.86) translate(-50 -50)"/>${plateRings}
-    <text x="50" y="${b.shape === 'plate' ? 53 : 55}" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="${fs * 1.05}" fill="#1a1205" opacity=".85">${b.num}</text>
-    <text x="50" y="${b.shape === 'plate' ? 66 : 69}" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="8.5" letter-spacing="1" fill="#1a1205" opacity=".7">${b.unit}</text></svg>`;
+  const weekends = new Set(ss.filter(s => [0, 6].includes(new Date(s.date).getDay())).map(s => weekStart(s.date).getTime())).size;
+  const cardio = state.extras.filter(x => x.type === 'cardio').length;
+  const tried = new Set(entries.filter(en => done(en).length).map(en => en.exId)).size;
+  const notes = ss.filter(s => s.note).length;
+  const bw = latestBW(), bench = heaviestKg('Barbell Bench Press');
+  const revenge = state.exercises.some(e => {
+    const fell = e.log.findIndex(l => l.why === 'down' || l.why === 'deload');
+    return fell >= 0 && e.log.slice(fell + 1).some(l => l.why === 'up');
+  });
+  const mirrored = w => { const t = String(w); return w >= 100 && t === [...t].reverse().join(''); };
+  // Weigh-ins in consecutive weeks: the habit, never the number on the scale.
+  let weighRun = 0, run = 0, prev = null;
+  [...new Set(state.body.map(b => weekStart(b.d).getTime()))].sort((a, b) => a - b).forEach(k => {
+    run = prev !== null && Math.round((k - prev) / (7 * DAY_MS)) === 1 ? run + 1 : 1;
+    prev = k;
+    weighRun = Math.max(weighRun, run);
+  });
+  return [
+    ['over', 'Overachiever', 'Beat an AMRAP target by 5 reps or more.', ss.some(s => s.outcomes.some(o => o.reps - o.target >= 5))],
+    ['hat', 'Hat trick', 'Three personal records in one workout.', ss.some(s => (s.prs?.length || 0) >= 3)],
+    ['revenge', 'Redemption arc', 'Move up again on a lift that had dropped you back.', revenge],
+    ['liftoff', 'Lift-off', 'Your first unassisted pull-up or chin-up.', entries.some(en => ['Pull-up', 'Chin-up'].includes(nameOf(en)) && done(en).length)],
+    ['ownweight', 'Pick on someone your size', 'Bench press your bodyweight. Log your bodyweight on Profile.', !!bw && bench >= bw - 0.01],
+    ['statue', 'Plank you very much', 'Hold a plank for 2 minutes.', entries.some(en => nameOf(en) === 'Plank' && done(en).some(x => x.reps >= 120))],
+    ['legday', 'Never skip leg day', 'Train legs eight weeks in a row.', legRun >= 8, legRun, 8, 'weeks'],
+    ['weekend', 'Weekend warrior', 'Train on 10 weekends.', weekends >= 10, weekends, 10, 'weekends'],
+    ['fresh', 'New year, new me', 'Train in the first week of January.', ss.some(s => { const d = new Date(s.date); return d.getMonth() === 0 && d.getDate() <= 7; })],
+    ['engine', 'Engine', 'Log 10 cardio sessions.', cardio >= 10, cardio, 10, 'sessions'],
+    ['explorer', 'Explorer', 'Try 25 different exercises.', tried >= 25, tried, 25, 'exercises'],
+    ['diary', 'Dear diary', 'Add a note to 10 workouts.', notes >= 10, notes, 10, 'notes'],
+    ['scale', 'Weigh to go', 'Log your bodyweight every week for four weeks.', weighRun >= 4, weighRun, 4, 'weeks'],
+    ['round', 'Oddly satisfying', `Finish a workout on an exact thousand ${units()} lifted.`, ss.some(s => { const v = Math.round(inUnits(sessionVolume(s))); return v > 0 && v % 1000 === 0; }), null, null, '', true],
+    ['palindrome', 'Mirror image', 'Lift a weight that reads the same both ways, such as 101.', entries.some(en => done(en).length && mirrored(en.weight)), null, null, '', true],
+    ['zeed', 'Zeeded', 'Add weight to five exercises in one workout.', ss.some(s => s.outcomes.filter(o => o.status === 'up').length >= 5), null, null, '', true],
+  ];
+}
+
+// One-off badges. Once earned they stay, even if what earned them changes later.
+function oneOffs() {
+  const ss = state.sessions, perWeek = new Map();
+  ss.forEach(s => { const k = weekStart(s.date).getTime(); perWeek.set(k, (perWeek.get(k) || 0) + 1); });
+  const balanced = [...perWeek.keys()].some(k => { const m = muscleWeek(new Date(k)); return programMuscles().every(x => m[x].sets >= 10); });
+  const big3 = ['bench', 'squat', 'deadlift'].reduce((t, k) => t + heaviestKg(LIFT_LEVELS[k].ex), 0);
+  const deloadDone = !!state.lastDeload && !(state.deload && Date.now() < state.deload.end) && ss.some(s => new Date(s.date).getTime() > state.lastDeload);
+  const hour = s => new Date(s.start || s.date).getHours();
+  return [
+    ['comeback', 'We\'re so back', 'Train again after two weeks or more away.', ss.some((s, i) => i && new Date(s.date) - new Date(ss[i - 1].date) >= 14 * DAY_MS)],
+    ['week', 'Full week', `Do every planned session in one week.`, [...perWeek.values()].some(n => n >= sessionsPerWeek())],
+    ['balanced', 'Well rounded', 'Every main muscle at 10+ sets in one week.', balanced],
+    ['rest', 'Strategic napping', 'Take a deload week and come back. Rest builds strength too.', deloadDone],
+    ['early', 'Early bird', 'Start a workout before 7 in the morning.', ss.some(s => hour(s) < 7 && hour(s) >= 3)],
+    ['night', 'Night owl', 'Start a workout at 9 in the evening or later.', ss.some(s => hour(s) >= 21)],
+    ['big3', 'Big three club', `Bench, squat and deadlift bests adding up to ${units() === 'lb' ? '1,000 lb' : '454 kg'}.`, big3 >= 453.5,
+      Math.round(inUnits(big3)), units() === 'lb' ? 1000 : 454, units()],
+    ...moreOneOffs(),
+  ];
+}
+
+// Every badge there is to earn, one entry per level.
+function badges() {
+  const seen = new Set(state.badgesSeen || []);
+  const out = [];
+  for (const f of badgeFamilies()) {
+    f.levels.forEach((need, i) => out.push({
+      id: `${f.key}-${i}`, family: f.key, sym: f.sym, title: f.names ? f.names[i] : f.title, level: i, of: f.levels.length, need, have: f.have, unit: f.unit, what: f.what,
+      tier: TIER_NAMES[Math.round(i * 3 / (f.levels.length - 1))], earned: f.have >= need - 0.01,
+    }));
+  }
+  for (const [key, title, what, met, have, need, unit, secret] of oneOffs()) {
+    const earned = met || seen.has(`one-${key}`), hidden = secret && !earned;
+    out.push({ id: `one-${key}`, family: `one-${key}`, sym: hidden ? null : key, secret: hidden, title: hidden ? 'Secret' : title,
+      what: hidden ? 'A hidden badge. Keep training and you might find it.' : what, level: 0, of: 1, tier: 'gold', have: have ?? (met ? 1 : 0), need: need ?? 1,
+      unit: unit || '', earned });
+  }
+  return out;
+}
+
+// For each family: the highest level earned (top) and the next one to aim for (next).
+function badgeStatus() {
+  const by = new Map();
+  for (const b of badges()) {
+    const s = by.get(b.family) || { top: null, next: null, all: [] };
+    s.all.push(b);
+    if (b.earned) s.top = b; else if (!s.next) s.next = b;
+    by.set(b.family, s);
+  }
+  return [...by.values()];
+}
+
+const shortNum = n => (n >= 1e6 ? `${n / 1e6}M` : n >= 10000 ? `${n / 1000}K` : fmt(n));
+const HEX = 'M50 4 L90 27 Q93 29 93 33 V75 Q93 79 90 81 L50 104 L10 81 Q7 79 7 75 V33 Q7 29 10 27 Z';
+// The symbol, tinted: the white symbol image is used as a mask over a flat colour.
+function symbolSvg(name, x, y, size, fill, opacity, uid) {
+  if (name === 'zeed') return `<svg x="${x + size * 0.13}" y="${y + size * 0.13}" width="${size * 0.74}" height="${size * 0.74}" viewBox="${MARK_BOX.join(' ')}" fill="${fill}" opacity="${opacity}"><path d="${MARK_PATH}"/><circle cx="${MARK_DOT[0]}" cy="${MARK_DOT[1]}" r="${MARK_DOT[2]}"/></svg>`;
+  if (!name) return `<text x="${x + size / 2}" y="${y + size * 0.82}" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="${size}" fill="${fill}" opacity="${opacity}">?</text>`;
+  const i = SYMBOLS.indexOf(name);
+  return `<mask id="${uid}m" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${size}" height="${size}">
+      <svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="${(i % 4) * 256} ${Math.floor(i / 4) * 256} 256 256"><image href="icons/badges.png" width="1024" height="2048"/></svg></mask>
+    <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${fill}" opacity="${opacity}" mask="url(#${uid}m)"/>`;
+}
+
+let badgeUid = 0;
+function badgeSvg(b, size = 72) {
+  const fun = b.of === 1 && ONE_COLORS[b.sym];
+  const uid = `bdg${++badgeUid}`, [c1, c2] = fun || TIERS[b.tier || 'silver'];
+  const one = b.of === 1, label = b.need != null && !one ? shortNum(b.need) : b.num != null ? fmt(b.num) : '';
+  const unit = (b.unit || '').toUpperCase();
+  if (!b.earned) {
+    const pct = Math.max(0, Math.min(1, b.have / b.need)), C = 2 * Math.PI * 49;
+    return `<svg class="bsvg locked" viewBox="0 0 100 108" width="${size}" height="${size * 1.08}" aria-hidden="true">
+      <path d="${HEX}" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".18"/>
+      <path d="${HEX}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="${(pct * 100).toFixed(1)} 100" opacity="${pct > 0.02 ? 1 : 0}"/>
+      ${symbolSvg(b.sym, one ? 27 : 31, one ? 31 : 27, one ? 46 : 38, 'currentColor', 0.3, uid)}
+      ${label ? `<text x="50" y="81" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="14" fill="currentColor" opacity=".4">${label}</text>` : ''}</svg>`;
+  }
+  const ink = fun ? fun[2] : '#16110a';
+  const centre = b.sym || b.secret ? symbolSvg(b.sym, one ? 26 : 31, one ? 30 : 26, one ? 48 : 38, ink, 0.9, uid)
+    : `<text x="50" y="60" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="30" fill="${ink}">${label}</text>`;
+  const foot = b.sym || b.secret ? (label ? `<text x="50" y="81" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="14" fill="${ink}">${label}</text>` : '')
+    : `<text x="50" y="76" text-anchor="middle" font-family="Saira, sans-serif" font-style="italic" font-weight="800" font-size="11" fill="${ink}" opacity=".7">${unit}</text>`;
+  return `<svg class="bsvg" viewBox="0 0 100 108" width="${size}" height="${size * 1.08}" aria-hidden="true">
+    <defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+    <path d="${HEX}" fill="url(#${uid})"/>
+    <path d="${HEX}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" transform="translate(50 54) scale(.88) translate(-50 -54)"/>
+    ${centre}${foot}</svg>`;
+}
+
+const amountText = (b, v) => `${fmt(v)}${b.unit ? ` ${v === 1 ? b.unit.replace(/s$/, '') : b.unit}` : ''}`;
+const levelText = b => (b.of > 1 ? `${amountText(b, b.need)}` : 'One-off');
+
+function badgeTile(b, seen) {
+  const progress = b.earned ? (b.of > 1 ? `Level ${b.level + 1} of ${b.of}` : 'Earned') : b.of > 1 || b.unit ? `${amountText(b, Math.min(b.have, b.need))} of ${fmt(b.need)}` : 'Locked';
+  return `<button class="badge ${b.earned ? 'on' : ''} ${b.earned && !seen.has(b.id) ? 'fresh' : ''}" data-action="badgeSheet" data-id="${b.id}"><span class="bshine">${badgeSvg(b)}</span><b>${b.title}</b><small>${progress}</small></button>`;
 }
 
 function badgesCard() {
-  const all = badges(), earned = all.filter(b => b.earned).length, seen = new Set(state.badgesSeen || []);
-  const groups = [...new Set(all.map(b => b.group))];
-  return `<section class="card"><div class="row between"><h3>Badges</h3><small class="muted">${earned} of ${all.length}</small></div>
-    ${groups.map(g => `<h4 class="bgroup">${g}</h4><div class="badges">${all.filter(b => b.group === g).map(b => `
-      <button class="badge ${b.earned ? 'on' : ''} ${b.earned && !seen.has(b.id) ? 'fresh' : ''}" data-action="badgeSheet" data-id="${b.id}">${badgeSvg(b)}<b>${b.title}</b>
-        <small>${b.earned ? (b.sub || dShort(earnedOn(b) || Date.now())) : `${fmt(Math.min(b.have, b.need))}${b.group === 'Strength' ? ' kg' : ''} of ${fmt(b.need)}`}</small></button>`).join('')}</div>`).join('')}
+  const status = badgeStatus(), seen = new Set(state.badgesSeen || []);
+  const all = status.flatMap(s => s.all), earned = status.filter(s => s.top).map(s => s.top);
+  // The three you're closest to.
+  const nextUp = status.map(s => s.next).filter(b => b && !b.secret).sort((a, b) => b.have / b.need - a.have / a.need).slice(0, 3);
+  const rest = status.map(s => s.next).filter(b => b && !nextUp.includes(b));
+  const grid = list => `<div class="badges">${list.map(b => badgeTile(b, seen)).join('')}</div>`;
+  return `<section class="card"><div class="row between"><h3>Badges</h3><small class="muted">${all.filter(b => b.earned).length} of ${all.length}</small></div>
+    ${nextUp.length ? `<h4 class="bgroup">Next up</h4>${grid(nextUp)}` : ''}
+    ${earned.length ? `<h4 class="bgroup">Earned</h4>${grid(earned)}` : ''}
+    ${rest.length ? `<details class="gmore"><summary>See all</summary>${grid(rest)}</details>` : ''}
   </section>`;
 }
 
-// Tap a badge: a big version, what it takes, when you earned it, or how far there is to go.
+// Tap a badge: a big version, what it's for, and every level.
 function badgeSheetHtml(id) {
-  const b = badges().find(x => x.id === id);
-  if (!b) return '';
-  const on = earnedOn(b), left = Math.max(0, b.need - b.have);
+  const s = badgeStatus().find(x => x.all.some(b => b.id === id));
+  if (!s) return '';
+  const b = s.all.find(x => x.id === id), seen = state.badgeDates || {};
+  const left = s.next ? Math.max(0, s.next.need - s.next.have) : 0;
+  const numeric = b.of > 1 || b.unit;
   return `<div class="badge-detail ${b.earned ? 'on' : ''}">${badgeSvg(b, 150)}
     <h2>${b.title}</h2>
-    <p class="sub">${b.earned ? `${b.tier[0].toUpperCase()}${b.tier.slice(1)} badge · earned ${on ? dYear(on) : ''}` : `${b.tier[0].toUpperCase()}${b.tier.slice(1)} badge · locked`}</p>
+    <p class="sub">${b.of > 1 ? `Level ${b.level + 1} of ${b.of} · ${b.tier[0].toUpperCase()}${b.tier.slice(1)}` : b.earned ? 'Earned' : 'Locked'}${seen[b.id] ? ` · ${dYear(seen[b.id])}` : ''}</p>
     <p>${b.what}</p>
-    ${b.earned ? (b.sub ? `<p class="hint">${b.sub}</p>` : '') : `<div class="lvlbar"><span style="width:${Math.min(100, b.have / b.need * 100)}%"></span></div>
-      <p class="hint">${fmt(Math.min(b.have, b.need))}${b.group === 'Strength' ? ' kg' : ''} of ${fmt(b.need)}${b.group === 'Strength' ? ' kg' : ''}: ${fmt(r2(left))}${b.group === 'Strength' ? ' kg' : ''} to go.</p>`}
+    ${s.next && numeric ? `<div class="lvlbar"><span style="width:${Math.min(100, s.next.have / s.next.need * 100)}%"></span></div>
+      <p class="hint">${amountText(b, r2(left))} to ${b.of > 1 ? `the next level (${amountText(b, s.next.need)})` : 'go'}.</p>` : ''}
+    ${b.of > 1 ? `<div class="level-row">${s.all.map(x => `<span class="${x.earned ? 'on' : ''}">${x.earned ? '✓ ' : ''}${shortNum(x.need)}</span>`).join('')}</div>` : ''}
   </div>
   <button class="btn primary block" data-action="closeSheet">${b.earned ? 'Nice' : 'Keep going'}</button>`;
 }
 
-// Badges earned since you last saw them: shown (with a shine) on the workout-done screen, then marked as seen.
+// Badges earned since you last saw them: shown on the workout-done screen (the highest level per family), then marked seen.
 function newBadges() {
-  // The first time badges exist, the ones you'd already earned count as seen, so they don't all pop up at once.
-  if (!state.badgesSeen) { markBadgesSeen(); return []; }
-  const seen = new Set(state.badgesSeen);
-  return badges().filter(b => b.earned && !seen.has(b.id));
+  // When this badge set first arrives, what you've already earned counts as seen, so it doesn't all pop up at once.
+  if (!state.badgesV2) { state.badgesV2 = true; state.badgesSeen = badges().filter(b => b.earned).map(b => b.id); save(); return []; }
+  keepReachedGoals();
+  const seen = new Set(state.badgesSeen || []);
+  if (seen.has('one-goal')) seen.add('goal-0'); // the old single goal badge is now the first level
+  const fresh = new Map();
+  badges().filter(b => b.earned && !seen.has(b.id)).forEach(b => fresh.set(b.family, b));
+  return [...fresh.values()];
 }
-function markBadgesSeen() { state.badgesSeen = badges().filter(b => b.earned).map(b => b.id); save(); }
+function markBadgesSeen() {
+  const before = new Set(state.badgesSeen || []), earned = badges().filter(b => b.earned).map(b => b.id);
+  state.badgeDates = state.badgeDates || {};
+  earned.filter(id => !before.has(id)).forEach(id => { state.badgeDates[id] = new Date().toISOString(); });
+  state.badgesSeen = [...new Set([...before, ...earned])];
+  save();
+}
 const newBadgesHtml = list => (list.length ? `<div class="new-badges"><h3>New badge${list.length > 1 ? 's' : ''}!</h3><div class="nb-row">${list.slice(0, 4).map(b => `
-  <button class="nb" data-action="badgeSheet" data-id="${b.id}">${badgeSvg(b, 84)}<b>${b.title}</b></button>`).join('')}</div></div>` : '');
+  <button class="nb" data-action="badgeSheet" data-id="${b.id}"><span class="bshine">${badgeSvg(b, 84)}</span><b>${b.title}</b><small>${levelText(b)}</small></button>`).join('')}</div></div>` : '');
 
 // Records on the main lifts you actually do: heaviest set, estimated max and when, plus × bodyweight.
 function mainLiftsCard() {
@@ -2476,6 +2878,8 @@ function viewSettings() {
   <button class="btn small ghost back" data-action="tab" data-tab="profile">‹ Profile</button>
   <section class="card">
     <h3>Training</h3>
+    <div class="setting"><span><b>Units</b><small>For weights, bodyweight and totals. A single exercise can still differ (a machine marked the other way).</small></span>
+      <select class="pick" data-bind="units">${opt(['kg', 'lb'], units(), v => (v === 'lb' ? 'Pounds (lb)' : 'Kilograms (kg)'))}</select></div>
     <div class="setting"><span><b>Progression</b><small>How the AMRAP set changes the weight · <a href="#" data-action="howProgress">How it works</a></small></span>
       <select class="pick" data-bind="progression">${opt(['scaled', 'fixed'], st.progression, v => v === 'scaled' ? 'Scaled by reps' : 'Fixed step')}</select></div>
     <div class="setting"><span><b>Rest timer</b><small>Starts when you tick a set. Auto is 3 min for main lifts, 2–2.5 for other compounds, 1.5 for isolation.</small></span>
@@ -2530,7 +2934,7 @@ const BODY_FRONT = [
   ['frontDelts', 'M53 60 C48 62 45 68 45 80 C49 78 53 75 57 70 C58 65 57 61 53 60 Z'],
   ['chest', 'M79 61 C71 59 62 61 58 66 C56 73 56 81 59 88 C65 93 73 94 79 91 Z'],
   ['biceps', 'M45 84 C43 94 42 106 43 118 C45 121 48 120 49 117 C51 106 52 96 53 88 C51 85 48 83 45 84 Z'],
-  ['', FOREARM],
+  ['forearms', FOREARM],
   ['', 'M60 96 C60 108 61 120 63 130 C65 137 68 142 71.5 145 L71.5 97 C67 95.5 63 95 60 96 Z'],
   ['abs', 'M73 96 H79 V105 H73 Z M73 107 H79 V116 H73 Z M73 118 H79 V127 H73 Z M73 129 H79 V147 C76 145 74 140 73 134 Z'],
   ['quads', 'M56 160 C54 178 55 198 59 214 C62 219 68 219 70 214 C73 198 75 180 75 164 C69 160 62 158 56 160 Z'],
@@ -2543,7 +2947,7 @@ const BODY_BACK = [
   ['sideDelts', SIDE_DELT],
   ['rearDelts', 'M53 60 C48 62 45 68 45 79 C49 77 54 73 58 69 C58 64 57 61 53 60 Z'],
   ['triceps', 'M44 83 C42 94 42 106 43 118 C46 121 49 120 50 117 C51 106 52 96 53 88 C50 84 47 82 44 83 Z'],
-  ['', FOREARM],
+  ['forearms', FOREARM],
   ['lats', 'M58 72 C62 78 68 88 72 100 C75 112 76 124 76 134 C70 132 64 126 61 116 C58 104 57 88 58 72 Z'],
   ['lowerBack', 'M75 114 C74 124 74 136 75.5 146 L79.3 148 L79.3 112 Z'],
   ['abductors', 'M57 142 C54 147 54 153 57 158 C62 156 67 151 70 145 C66 141 61 140 57 142 Z'],
@@ -2607,8 +3011,8 @@ function muscleCard() {
 function drawCharts() {
   if ($('#cBody')) {
     lineChart($('#cBody'), {
-      pts: state.body.map(b => ({ x: new Date(b.d).getTime(), y: b.w })), color: 'var(--accent)', label: 'Bodyweight',
-      tip: p => `<b>${kg(p.y)}</b><br>${dShort(p.x)}`,
+      pts: state.body.map(b => ({ x: new Date(b.d).getTime(), y: r1(inUnits(b.w)) })), color: 'var(--accent)', label: 'Bodyweight',
+      tip: p => `<b>${fmt(p.y)} ${units()}</b><br>${dShort(p.x)}`,
     });
   }
   const ex = byId(ui.exId);
@@ -2766,7 +3170,7 @@ function stackChart(host, { cols, days }) {
   const svg = $('svg', host), els = svg.querySelectorAll('.bar');
   hover(host, svg, cols.map((_, i) => cx(i)), W, i => {
     const c = cols[i];
-    return `<b>Week of ${dShort(c.x)}</b><br>${days.filter(d => c.parts[d]).map(d => `${volLabel(d)} ${fmt(c.parts[d])}`).join(' · ') || 'Rest week'}${c.total ? `<br>Total ${fmt(c.total)} ${UNIT}` : ''}`;
+    return `<b>Week of ${dShort(c.x)}</b><br>${days.filter(d => c.parts[d]).map(d => `${volLabel(d)} ${fmt(c.parts[d])}`).join(' · ') || 'Rest week'}${c.total ? `<br>Total ${fmt(c.total)} ${units()}` : ''}`;
   }, i => {
     svg.classList.toggle('focusing', i >= 0);
     els.forEach((el, j) => el.classList.toggle('f', j === i));
@@ -2784,14 +3188,14 @@ function openSheet(html) {
 // A tappable preview of a workout's summary picture, shown on the workout-done screen and in History.
 const shareCta = s => `<button class="share-cta" data-action="shareWorkout" data-id="${s.id}">
   <canvas data-thumb="${s.id}" aria-hidden="true"></canvas>
-  <span><b>Share this workout</b><small>A picture of today's numbers for your story or a chat. Add your own photo behind it if you like.</small><em>Make the picture</em></span>
+  <span><b>Share this workout</b><small>A picture of your numbers for your story or a chat. Add your own photo to show off your lifts.</small><em>Make the picture</em></span>
 </button>`;
 // Draws each preview once Saira has loaded (canvas only uses a web font after that).
 function drawThumbs() {
   const cvs = [...document.querySelectorAll('canvas[data-thumb]')];
   if (!cvs.length) return;
   document.fonts.load('italic 800 40px Saira').catch(() => {}).then(() => {
-    cvs.forEach(cv => { const s = state.sessions.find(x => x.id === cv.dataset.thumb); if (s) drawCard(cv, workoutCard(s), null); });
+    cvs.forEach(cv => { const s = state.sessions.find(x => x.id === cv.dataset.thumb); if (s) drawCard(cv, workoutCard(s)); });
   });
 }
 function closeSheet() { $('#sheet').hidden = true; }
@@ -2943,9 +3347,9 @@ async function exportData() {
 
 /* Shareable image: a 1080 × 1080 square (the size that shares everywhere). A stripe in the day's colour runs along
  * the Z's diagonal behind the title, then three stat tiles, then a list (top sets, or biggest gains for a month), and
- * the Zeed mark with "Add a little more." at the foot. With your own photo, the photo sits behind it, darkened.
+ * the Zeed mark with "Add a little more." at the foot. (Your own photo has its own styles: drawPhotoCard.)
  * c = { title, sub, color, stats: [[value, label]] (3), listTitle, rows: [[left, right, pr]] } */
-function drawCard(cv, c, photo) {
+function drawCard(cv, c) {
   const W = 1080, H = 1080;
   cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
@@ -2961,16 +3365,10 @@ function drawCard(cv, c, photo) {
   const shrink = (t, px, min, max) => { x.font = brand(px); while (px > min && x.measureText(t).width > max) x.font = brand(px -= 2); return fit(t, max); };
   const right = (t, X, Y) => x.fillText(t, X - x.measureText(t).width, Y);
 
-  // Background: near-black, or your photo cropped to the square and darkened so the text stays readable.
   x.fillStyle = '#0f1113'; x.fillRect(0, 0, W, H);
-  if (photo) {
-    const s = Math.max(W / photo.width, H / photo.height);
-    x.drawImage(photo, (W - photo.width * s) / 2, (H - photo.height * s) / 2, photo.width * s, photo.height * s);
-    x.fillStyle = 'rgba(10,12,16,.72)'; x.fillRect(0, 0, W, H);
-  }
   // The stripe, along the Z's diagonal, kept to the top so it never runs under the numbers.
   x.save(); x.beginPath(); x.rect(0, 0, W, 330); x.clip(); x.translate(W * 0.62, 150); x.rotate(-0.78);
-  x.globalAlpha = photo ? 0.9 : 1; x.fillStyle = c.color; x.fillRect(-900, -120, 1800, 240); x.globalAlpha = 1;
+  x.fillStyle = c.color; x.fillRect(-900, -120, 1800, 240);
   x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(-900, 135, 1800, 20); x.restore();
 
   x.fillStyle = '#fff'; x.fillText(shrink(c.title.toUpperCase(), 104, 60, W - 160), 80, 175);
@@ -3008,21 +3406,208 @@ function drawCard(cv, c, photo) {
   x.font = font(28); x.globalAlpha = 0.8; right('Add a little more.', W - 80, H - 78); x.globalAlpha = 1;
 }
 
+/* With your own photo there are three styles to swipe between, each keeping the top of the photo clear:
+ * a record (your best new lift, huge), what you added (with your lifts underneath) and the total you moved. */
+const PHOTO_STYLES = { record: 'Record', added: 'Added', total: 'Total' };
+// "About an elephant": rough everyday weights in kilograms, lightest first.
+const HEFTS = [[180, 'a gorilla', 'gorillas'], [450, 'a grand piano', 'grand pianos'], [700, 'a dairy cow', 'dairy cows'],
+  [1200, 'a small car', 'small cars'], [2300, 'a white rhino', 'white rhinos'], [6000, 'an elephant', 'elephants'],
+  [12000, 'a double-decker bus', 'double-decker buses'], [30000, 'a humpback whale', 'humpback whales']];
+function heftOf(v) {
+  const h = HEFTS.filter(x => v >= x[0] * 0.9).pop();
+  if (!h) return '';
+  const n = Math.max(1, Math.round(v / h[0]));
+  return `That's about ${n === 1 ? h[1] : `${n} ${h[2]}`}`;
+}
+const photoStyles = p => [p.record && 'record', p.added > 0 && 'added', 'total'].filter(Boolean);
+// The big number and the small unit beside it, for one lift.
+const liftParts = (X, w, reps) => (isBW(X) ? [fmt(reps), repUnit(X)] : [fmt(w || 0), unitLabel(X)]);
+
+// What a workout's photo styles show: your lifts (records first, then heaviest), the weight added and the best record.
+function workoutPhoto(s) {
+  const prs = new Set((s.prs || []).map(p => p.exId));
+  const lifts = s.entries.map(en => {
+    const X = unitSrc(en), done = en.sets.filter(st => st.done && st.reps > 0);
+    if (!done.length) return null;
+    const top = done.reduce((a, b) => (b.reps > a.reps ? b : a));
+    const [big, unit] = liftParts(X, en.weight, top.reps);
+    return { en, X, name: en.name, big, unit, reps: isBW(X) ? '' : `× ${top.reps}`, pr: prs.has(en.exId),
+      heft: isBW(X) || isAssist(X) ? 0 : loadKg(X, en.weight) };
+  }).filter(Boolean).sort((a, b) => b.pr - a.pr || b.heft - a.heft);
+  // Weight added for next time: every increase (or assistance removed), in your unit. Extra reps aren't weight.
+  const added = r1((s.outcomes || []).reduce((t, o) => {
+    const X = unitSrc(o);
+    return o.status === 'up' && !isBW(X) ? t + inUnits(toKg(X, Math.abs(o.to - o.from))) : t;
+  }, 0));
+  let record = null;
+  const best = lifts.find(l => l.pr);
+  if (best) {
+    const { en, X } = best, at = new Date(s.date).getTime();
+    const before = bestsFor(en.exId, state.sessions.filter(x => x.id !== s.id && new Date(x.date).getTime() < at));
+    let note;
+    if (isBW(X)) note = progOf(X) === 'time' ? 'Your longest hold yet' : 'Your most reps in a set';
+    else if (isAssist(X)) note = 'Your least assistance yet';
+    else if (en.weight > before.heavy) note = `${wt(X, r2(en.weight - before.heavy))} more than you've lifted before`;
+    else if (bestsFor(en.exId, [s]).e1rm > before.e1rm * 1.005) note = 'Your best estimated max yet';
+    else note = 'Your most reps ever at this weight';
+    record = { ...best, note };
+  }
+  const sets = s.entries.reduce((n, en) => n + en.sets.filter(st => st.done).length, 0);
+  return { day: slot(s.day).title, kg: sessionVolume(s), sets, mins: Math.max(1, Math.round((new Date(s.date) - s.start) / 60000)),
+    added, records: (s.prs || []).length, lifts, record };
+}
+
+function drawPhotoCard(cv, c, photo, style) {
+  const W = 1080, p = c.photo;
+  cv.width = W; cv.height = W;
+  const x = cv.getContext('2d');
+  const B = px => `italic 800 ${px}px Saira, -apple-system, "Segoe UI", sans-serif`;
+  const S = px => `600 ${px}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const soft = 'rgba(255,255,255,.78)';
+  const hex = c.color.replace('#', '');
+  // The day's colour, lightened enough to read as text on the shaded photo.
+  const tint = /^[0-9a-f]{6}$/i.test(hex) ? `rgb(${[0, 2, 4].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.55 + 255 * 0.45)).join(',')})` : '#fff';
+  const widthOf = (t, font) => { x.font = font; return x.measureText(t).width; };
+  const fit = (t, font, max) => {
+    if (widthOf(t, font) <= max) return t;
+    while (t.length > 1 && x.measureText(`${t}…`).width > max) t = t.slice(0, -1);
+    return `${t}…`;
+  };
+  const text = (t, X, Y, font, col = '#fff', align = 'left') => {
+    x.font = font; x.fillStyle = col; x.textAlign = align; x.fillText(t, X, Y);
+    const w = x.measureText(t).width; x.textAlign = 'left'; return w;
+  };
+  // Shrinks the brand font until the text fits.
+  const sizeFor = (t, px, min, max) => { while (px > min && widthOf(t, B(px)) > max) px -= 2; return px; };
+  const line = Y => { x.fillStyle = 'rgba(255,255,255,.28)'; x.fillRect(64, Y, 952, 2); };
+  const tagWidth = label => Math.max(68, widthOf(label, B(32)) + 30) + 14;
+  const tag = (label, X, Y) => {
+    const w = tagWidth(label) - 14;
+    x.fillStyle = '#b8e62e'; x.beginPath(); x.moveTo(X + 14, Y - 32); x.lineTo(X + w + 14, Y - 32); x.lineTo(X + w, Y + 6); x.lineTo(X, Y + 6); x.closePath(); x.fill();
+    text(label, X + w / 2 + 7, Y - 2, B(32), '#14240a', 'center');
+  };
+  // A huge number with its unit beside it, shrunk together to fit.
+  const hero = (num, unit, Y, px, max) => {
+    const k = Math.min(1, max / (widthOf(num, B(px)) + 14 + widthOf(unit, B(px * 0.36))));
+    const w = text(num, 58, Y, B(px * k));
+    text(unit, 72 + w, Y, B(px * 0.36 * k));
+  };
+
+  // Your photo, cropped to the square. Only the lower part is shaded, so the top stays as you took it.
+  x.fillStyle = '#0f1113'; x.fillRect(0, 0, W, W);
+  const k = Math.max(W / photo.width, W / photo.height);
+  x.drawImage(photo, (W - photo.width * k) / 2, (W - photo.height * k) / 2, photo.width * k, photo.height * k);
+  const g = x.createLinearGradient(0, 300, 0, W);
+  g.addColorStop(0, 'rgba(8,9,12,0)'); g.addColorStop(0.3, 'rgba(8,9,12,.52)'); g.addColorStop(0.55, 'rgba(8,9,12,.76)'); g.addColorStop(1, 'rgba(8,9,12,.96)');
+  x.fillStyle = g; x.fillRect(0, 300, W, W - 300);
+
+  // Logo: a soft round shadow fading in from the corner keeps it clear on bright photos, with no box around it.
+  const r = x.createRadialGradient(W, 0, 0, W, 0, 470);
+  r.addColorStop(0, 'rgba(8,9,12,.88)'); r.addColorStop(0.45, 'rgba(8,9,12,.6)'); r.addColorStop(1, 'rgba(8,9,12,0)');
+  x.fillStyle = r; x.fillRect(W - 520, 0, 520, 470);
+  const mk = 56 / MARK_BOX[3], mw = MARK_BOX[2] * mk, lx = 1026 - widthOf('Zeed', B(58)) - 14 - mw;
+  x.save(); x.translate(lx, 52); x.scale(mk, mk); x.translate(-MARK_BOX[0], -MARK_BOX[1]);
+  x.fillStyle = '#fff'; x.fill(new Path2D(MARK_PATH));
+  x.fillStyle = c.color; x.beginPath(); x.arc(MARK_DOT[0], MARK_DOT[1], MARK_DOT[2], 0, Math.PI * 2); x.fill(); x.restore();
+  text('Zeed', lx + mw + 14, 106, B(58));
+
+  if (style === 'record') {
+    const l = p.record;
+    text('NEW RECORD', 66, 568, B(58), '#b8e62e');
+    text(fit(l.name, S(40), 940), 66, 628, S(40));
+    const repsW = l.reps ? widthOf(l.reps, B(110)) + 40 : 0;
+    hero(l.big, l.unit, 852, 250, 950 - repsW);
+    if (l.reps) text(l.reps, 1016, 852, B(110), '#fff', 'right');
+    text(l.note, 66, 910, S(34));
+    line(940);
+    const first = p.kg > 0 ? [bigKg(p.kg), 'moved'] : [`${p.mins} min`, 'session'];
+    const mid = p.added > 0 ? [`+${fmt(p.added)} ${units()}`, 'added'] : [String(p.sets), 'sets'];
+    const last = p.records > 1 || p.kg <= 0 ? [String(p.records), p.records > 1 ? 'records' : 'record'] : [`${p.mins} min`, 'session'];
+    [[first, 66, 'left'], [mid, 540, 'center'], [last, 1016, 'right']].forEach(([[v, label], X, a]) => {
+      text(v, X, 1006, B(sizeFor(v, 52, 30, 300)), '#fff', a); text(label, X, 1046, S(28), soft, a);
+    });
+  } else if (style === 'added') {
+    const rows = p.lifts.slice(0, 3), top = 672 + (3 - rows.length) * 70;
+    hero(`+${fmt(p.added)}`, units(), top, 210, 950);
+    const head = `ADDED ON ${p.day.toUpperCase()}`;
+    text(head, 66, top + 64, B(sizeFor(head, 46, 30, 950)), tint);
+    rows.forEach((l, i) => {
+      const Y = top + 156 + i * 70;
+      line(Y - 50);
+      const v = `${l.big} ${l.unit}${l.reps ? ` ${l.reps}` : ''}`, vw = widthOf(v, B(44));
+      text(v, 1016, Y + 2, B(44), '#fff', 'right');
+      const tw = l.pr ? tagWidth('PR') + 22 : 0;
+      text(fit(l.name, S(34), 950 - vw - tw - 30), 66, Y, S(34));
+      if (l.pr) tag('PR', 1016 - vw - tw, Y);
+    });
+    text(p.kg > 0 ? `${bigKg(p.kg)} moved in ${p.mins} minutes` : `${p.sets} sets in ${p.mins} minutes`, 66, 1046, S(28), soft);
+  } else {
+    // Total: also used for the month, where the three columns are your biggest gains.
+    if (p.kg > 0) hero(fmt(Math.round(inUnits(p.kg))), units(), 712, 220, 950);
+    else hero(String(p.sets), 'sets', 712, 220, 950);
+    const head = `${p.kg > 0 ? 'MOVED' : 'DONE'} ${p.when || `ON ${p.day.toUpperCase()}`}`;
+    text(head, 66, 778, B(sizeFor(head, 46, 30, 950)), tint);
+    const heft = p.kg > 0 ? heftOf(p.kg) : '';
+    if (heft) text(heft, 66, 824, S(32), soft);
+    line(846);
+    const places = [[66, 'left'], [540, 'center'], [1016, 'right']];
+    p.lifts.slice(0, 3).forEach((l, i) => {
+      const [X, a] = places[i];
+      const px = sizeFor(l.big, 96, 50, 190), nw = widthOf(l.big, B(px)), all = nw + 8 + widthOf(l.unit, B(32));
+      const L = a === 'left' ? X : a === 'center' ? X - all / 2 : X - all;
+      text(l.big, L, 946, B(px)); text(l.unit, L + nw + 8, 946, B(32));
+      text(fit(l.name.replace(/ \(.*\)/, ''), S(28), 300), X, 990, S(28), '#fff', a);
+      const label = l.tag || (l.pr ? 'PR' : '');
+      const rw = l.reps ? widthOf(l.reps, S(28)) : 0, tw = label ? tagWidth(label) : 0, gap = rw && tw ? 14 : 0;
+      const R = a === 'left' ? X : a === 'center' ? X - (rw + gap + tw) / 2 : X - (rw + gap + tw);
+      if (l.reps) text(l.reps, R, 1042, S(28), soft);
+      if (label) tag(label, R + rw + gap, 1042);
+    });
+  }
+}
+
 // Picture sheet: a live preview with a colour background, or one of your own photos behind it, then save.
-const share = { card: null, name: '', photo: null };
+const share = { card: null, name: '', photo: null, style: null };
 function openShare(card, name) {
-  Object.assign(share, { card, name, photo: null });
+  Object.assign(share, { card, name, photo: null, style: null });
   openSheet(`
   <h2>Summary picture</h2>
   <canvas id="shareCv" class="share-cv"></canvas>
+  <div class="share-styles" id="shareStyles" hidden></div>
   <button class="btn primary block" data-action="shareSend">Save picture</button>
   <div class="btnrow" style="margin-top:8px">
-    <label class="btn small ghost" style="text-align:center">Use my own photo as the background<input type="file" accept="image/*" data-bind="sharePhoto" hidden></label>
+    <label class="btn small ghost" style="text-align:center">Use my own photo<input type="file" accept="image/*" data-bind="sharePhoto" hidden></label>
     <button class="btn small ghost" data-action="sharePhotoClear" id="sharePhotoClear" hidden>Remove photo</button>
   </div>`);
+  // Swipe across the picture to change style.
+  const cv = $('#shareCv');
+  let from = null;
+  cv.addEventListener('pointerdown', e => { from = e.clientX; });
+  cv.addEventListener('pointercancel', () => { from = null; });
+  cv.addEventListener('pointerup', e => {
+    const dx = from === null ? 0 : e.clientX - from;
+    from = null;
+    if (share.photo && Math.abs(dx) > 40) stepStyle(dx < 0 ? 1 : -1);
+  });
   // Canvas text only uses a web font once it has loaded, so wait for Saira (it's cached, so this is quick).
-  document.fonts.load('italic 800 40px Saira').catch(() => {})
-    .then(() => drawCard($('#shareCv'), card, null));
+  document.fonts.load('italic 800 40px Saira').catch(() => {}).then(drawShare);
+}
+
+function drawShare() {
+  const { card, photo } = share, cv = $('#shareCv'), bar = $('#shareStyles');
+  if (!cv) return;
+  const list = photo ? photoStyles(card.photo) : [];
+  if (photo && !list.includes(share.style)) share.style = list[0];
+  if (photo) drawPhotoCard(cv, card, photo, share.style); else drawCard(cv, card);
+  cv.classList.toggle('swipe', list.length > 1);
+  bar.hidden = list.length < 2;
+  bar.innerHTML = list.map(k => `<button data-action="shareStyle" data-k="${k}" class="${k === share.style ? 'on' : ''}" aria-pressed="${k === share.style}">${PHOTO_STYLES[k]}</button>`).join('');
+  $('#sharePhotoClear').hidden = !photo;
+}
+function stepStyle(d) {
+  const list = photoStyles(share.card.photo);
+  share.style = list[(list.indexOf(share.style) + d + list.length) % list.length];
+  drawShare();
 }
 
 function setSharePhoto(file) {
@@ -3030,8 +3615,7 @@ function setSharePhoto(file) {
   const img = new Image(), url = URL.createObjectURL(file);
   img.onload = () => {
     share.photo = img;
-    drawCard($('#shareCv'), share.card, img);
-    $('#sharePhotoClear').hidden = false;
+    drawShare();
     URL.revokeObjectURL(url);
   };
   img.onerror = () => toast('That photo could not be opened');
@@ -3041,7 +3625,12 @@ function setSharePhoto(file) {
 // Share images: the stripe and logo dot are the day's colour (brand grey in Mono).
 const cardTint = c => (themeNow() === 'mono' ? '#6b7280' : getComputedStyle(document.documentElement).getPropertyValue(`--d${c}`).trim() || '#2f6bff');
 const streakNote = () => { const s = weekStats().streak; return s > 1 ? ` · ${s}-week streak` : ''; };
-const bigKg = v => (v >= 10000 ? `${fmt(Math.round(v / 100) / 10)} t` : `${fmt(v)} kg`);
+// A total in your unit, from kilograms; big totals are shortened (tonnes, or thousands of pounds).
+const bigKg = v => {
+  const n = Math.round(inUnits(v));
+  if (units() === 'lb') return n >= 100000 ? `${fmt(Math.round(n / 100) / 10)}k lb` : `${fmt(n)} lb`;
+  return n >= 10000 ? `${fmt(Math.round(n / 100) / 10)} t` : `${fmt(n)} kg`;
+};
 
 // A workout's picture: lifted, sets and records, then each exercise's best set with PRs tagged.
 function workoutCard(s) {
@@ -3058,7 +3647,7 @@ function workoutCard(s) {
   return {
     title: slot(s.day).title, sub: `${dShort(s.date)} · ${mins} min${streakNote()}`, color: cardTint(slot(s.day).c),
     stats: [[bigKg(sessionVolume(s)), 'lifted'], [sets, 'sets'], [(s.prs || []).length, 'records']],
-    listTitle: 'TOP SETS', rows,
+    listTitle: 'TOP SETS', rows, photo: workoutPhoto(s),
   };
 }
 
@@ -3079,10 +3668,20 @@ function monthCard(off) {
   const prNames = new Set(prs.map(p => p.name));
   const rows = gains.map(g => [g.e.name, `${fmt(g.start)} → ${wt(g.e, g.end)}`, prNames.has(g.e.name)]);
   [...prNames].filter(nm => !gains.some(g => g.e.name === nm)).forEach(nm => rows.push([nm, 'new record', true]));
+  // With your own photo, the month shows the total you moved and your three biggest gains.
+  const moved = ss.reduce((n, s) => n + sessionVolume(s), 0), month = from.toLocaleDateString(undefined, { month: 'long' });
+  const photo = {
+    kg: moved, sets: ss.reduce((n, s) => n + s.entries.reduce((m, en) => m + en.sets.filter(st => st.done).length, 0), 0),
+    added: 0, record: null, when: `IN ${month.toUpperCase()}`,
+    lifts: gains.slice(0, 3).map(g => {
+      const [big, unit] = liftParts(g.e, g.end, g.end), d = fmt(r2(Math.abs(g.end - g.start)));
+      return { name: g.e.name, big, unit, tag: isAssist(g.e) ? `−${d}` : `+${d}` };
+    }),
+  };
   return {
-    title: from.toLocaleDateString(undefined, { month: 'long' }),
+    photo, title: month,
     sub: `${from.getFullYear()} · ${fmt(Math.round(ss.length / weeks * 10) / 10)} a week · ${ups} increase${ups === 1 ? '' : 's'}${streakNote()}`, color: cardTint(1),
-    stats: [[ss.length, 'workouts'], [bigKg(ss.reduce((t, s) => t + sessionVolume(s), 0)), 'lifted'], [prs.length, 'records']],
+    stats: [[ss.length, 'workouts'], [bigKg(moved), 'lifted'], [prs.length, 'records']],
     listTitle: rows.length ? 'BIGGEST GAINS' : 'THIS MONTH', rows: rows.length ? rows : [['Keep training', 'gains show here', false]],
   };
 }
@@ -3308,7 +3907,7 @@ const actions = {
     state = JSON.parse(undoSnap);
     undoSnap = null;
     if (hold.iv) { clearInterval(hold.iv); hold.iv = null; }
-    save(); closeSheet(); stopRest(); render();
+    save(); closeSheet(); closeFinish(); stopRest(); render();
     if (state.active?.restEnd && Date.now() - state.active.restEnd < 600e3) runRest(state.active.restEnd);
     toast('Undone');
   },
@@ -3367,12 +3966,13 @@ const actions = {
     $('#mInfo').innerHTML = `<b>${MUSCLES[m]}</b>: ${d.sessions.size ? `trained in ${d.sessions.size} session${d.sessions.size > 1 ? 's' : ''}` : 'not trained'}, ${fmt(r2(d.sets))} sets ${ui.mWeek ? 'last week' : 'this week'}.`;
     document.querySelectorAll('.bodymap .bm').forEach(g => g.classList.toggle('sel', g.dataset.m === m));
   },
+  setUnits: b => { applyUnits(b.dataset.v); render(); },
   logBW: () => {
     const w = Number($('#bwIn').value);
     if (!(w > 0)) { toast('Enter your bodyweight'); return; }
     const today = new Date().toISOString().slice(0, 10);
     state.body = state.body.filter(x => x.d.slice(0, 10) !== today);
-    state.body.push({ d: new Date().toISOString(), w });
+    state.body.push({ d: new Date().toISOString(), w: units() === 'lb' ? Math.round(w * LB * 100) / 100 : w });
     save(); render(); toast('Bodyweight logged');
   },
   discard: () => { snapshot(); discardWorkout(); toast('Workout discarded', true); },
@@ -3389,7 +3989,7 @@ const actions = {
   progDay: b => { ui.progDay = b.dataset.day; render(); },
   editEx: b => openSheet(editExHtml(byId(b.dataset.id))),
   addEx: () => {
-    const e = newExercise({ region: 'Other' });
+    const e = newExercise({ region: 'Other', ...(units() === 'lb' ? { unit: 'lb', inc: 5 } : {}) });
     state.exercises.push(e);
     save(); render();
     openSheet(editExHtml(e));
@@ -3504,7 +4104,20 @@ const actions = {
     openShare(workoutCard(s), `zeed-${s.day}-${s.date.slice(0, 10)}.png`);
   },
   shareMonth: () => openShare(monthCard(ui.calOffset || 0), 'zeed-month.png'),
-  sharePhotoClear: () => { share.photo = null; drawCard($('#shareCv'), share.card, null); $('#sharePhotoClear').hidden = true; },
+  sharePhotoClear: () => { share.photo = null; drawShare(); },
+  shareStyle: b => { share.style = b.dataset.k; drawShare(); },
+  finStep: b => { fin.step = +b.dataset.v; drawFinish(); },
+  finDone: () => { closeFinish(); render(); window.scrollTo(0, 0); },
+  finEnergy: b => {
+    const v = +b.dataset.v, on = !b.classList.contains('on');
+    finSet('energy', on ? v : undefined);
+    b.parentElement.querySelectorAll('button').forEach(x => { const is = on && x === b; x.classList.toggle('on', is); x.setAttribute('aria-pressed', is); });
+  },
+  finShare: async () => {
+    const s = state.sessions.find(x => x.id === fin.id), cv = $('#finish canvas');
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    shareFile(`zeed-${s.day}-${s.date.slice(0, 10)}.png`, blob, 'image/png', slot(s.day).title);
+  },
   shareSend: async () => {
     const blob = await new Promise(res => $('#shareCv').toBlob(res, 'image/png'));
     shareFile(share.name, blob, 'image/png', share.card.title);
@@ -3515,17 +4128,19 @@ const actions = {
     openSheet(badgeSheetHtml(b.dataset.id));
     b.classList.remove('fresh');
   },
-  goalPick: b => { $('#gTarget').value = b.dataset.t; $('#gBy').value = b.dataset.by; updateGoalCheck(); },
+  goalPick: b => { $('#gTarget').value = b.dataset.t; },
   saveGoal: () => {
-    const ex = byId($('#gEx').value), target = Number($('#gTarget').value), by = $('#gBy').value;
-    if (!(target > 0) || !by) { toast('Enter a target and a date'); return; }
-    if (target === levelOf(ex)) { toast('That\'s where you are now. Pick a target beyond it.'); return; }
+    const ex = byId($('#gEx').value), target = Number($('#gTarget').value), cur = levelOf(ex) || 0;
+    if (!$('#gTarget').value || !(target >= 0)) { toast('Enter a target'); return; }
+    if (reached(ex, cur, target)) { toast('You\'re already there. Pick a target beyond it.'); return; }
+    keepReachedGoals();
     state.goals = state.goals.filter(g => g.exId !== ex.id);
-    state.goals.push({ id: uid(), exId: ex.id, start: levelOf(ex) ?? 0, target, by: new Date(`${by}T12:00`).toISOString(), created: new Date().toISOString() });
-    save(); closeSheet(); render(); toast('Goal set');
+    state.goals.push({ id: uid(), exId: ex.id, start: cur, target, created: new Date().toISOString() });
+    save(); render(); openSheet(goalSheetHtml(ex.id));
   },
   removeGoal: b => {
     snapshot();
+    keepReachedGoals();
     state.goals = state.goals.filter(g => g.id !== b.dataset.id);
     save(); closeSheet(); render(); toast('Goal removed', true);
   },
@@ -3555,6 +4170,7 @@ const actions = {
     openSheet(ss.length === 1 && !xs.length ? sessionDetailHtml(ss[0]) : daySheetHtml(t));
   },
   introNext: () => { ui.intro = (ui.intro || 0) + 1; render(); window.scrollTo(0, 0); },
+  introStep: b => { ui.intro = +b.dataset.v; render(); },
   introDone: () => { state.seenIntro = true; ui.intro = 0; save(); render(); window.scrollTo(0, 0); },
   replayIntro: () => openSheet(`<h2>How it works</h2>${INTRO.map(s => `<div class="intro-mini"><span class="ic">${s[0]}</span><div><b>${s[1]}</b><small>${s[2]}</small></div></div>`).join('')}`),
   standards: b => { state.settings.standards = b.dataset.v; save(); render(); },
@@ -3582,7 +4198,7 @@ document.addEventListener('input', e => {
     byId(t.dataset.id).weight = t.value === '' ? null : nonNeg(t.value); save();
   }
   else if (bind === 'sessNote') { state.active.note = t.value.trim(); save(); }
-  else if (bind === 'goalCheck') updateGoalCheck();
+  else if (bind === 'finNote') finSet('note', t.value.trim());
   else if (bind === 'profName') { state.profile.name = t.value.trim() || undefined; save(); const h = $('.profile-head h2'); if (h) h.textContent = state.profile.name || 'Your profile'; }
   else if (bind === 'pickReps' && Number(t.value) > 0) {
     const e = byId(t.dataset.id);
@@ -3631,18 +4247,26 @@ document.addEventListener('change', e => {
     else if (bind === 'profExp') state.profile.exp = t.value === '' ? undefined : Number(t.value);
     else state.settings.standards = t.value || undefined;
     save();
-    if ($('#gPlan')) {
-      // In the goal sheet, keep the details panel open while the suggestions and verdict update.
-      $('#gPlan').innerHTML = goalPlanHtml(byId($('#gEx').value));
-      $('#gPlan details')?.setAttribute('open', '');
-      updateGoalCheck();
+    if ($('#gEst')) {
+      // In the goal sheet, redraw with the estimate still open.
+      openSheet(goalSheetHtml($('#gEx').value, true));
     } else if (ui.tab === 'profile') render();
+  }
+  else if (bind === 'units') {
+    if (state.sessions.length && !confirm(`Switch to ${t.value === 'lb' ? 'pounds' : 'kilograms'}? Your weights and history are converted.`)) { render(); return; }
+    applyUnits(t.value); render();
   }
   else if (bind === 'theme') { state.settings.theme = t.value; save(); applyTheme(); }
   else if (bind === 'awake') { state.settings.awake = t.value === 'on'; save(); keepAwake(); }
   else if (bind === 'progression') { state.settings.progression = t.value; save(); }
   else if (bind === 'importFile') importData(t.files[0]);
   else if (bind === 'sharePhoto') setSharePhoto(t.files[0]);
+  else if (bind === 'finPhoto' && t.files[0]) {
+    const file = t.files[0];
+    t.value = '';
+    actions.shareWorkout({ dataset: { id: fin.id } });
+    setSharePhoto(file);
+  }
 });
 
 let resizeT, lastW = window.innerWidth;

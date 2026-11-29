@@ -10,7 +10,7 @@ Zeed is a strength training tracker built around AMRAP-based progressive overloa
 2. Tap **Share → Add to Home Screen**.
 3. Open it from the new icon from then on. The home-screen app keeps its own data, separate from Safari.
 
-The first launch walks you through how Zeed works, then you pick a program and set your starting weights.
+The first launch walks you through how Zeed works, then you pick a program and set your starting weights. Moving from another phone? Tap **I have a backup** on the first screen.
 
 ## Programs
 
@@ -50,27 +50,26 @@ The first launch walks you through how Zeed works, then you pick a program and s
 - **Rest timer:** starts when you tick a set: 3 min for main lifts, 2–2.5 for other compounds, 1.5 for isolation (Schoenfeld et al., 2016). It beeps at zero; the silent switch mutes the beep. **Keep screen on** (in Settings, on by default) stops the iPhone pausing Zeed while you rest.
 - **⋯ menu:** reorder, superset with the next exercise, add or remove a set, swap if a machine is taken, or edit the exercise's note.
 - **Barbell | Dumbbells** and **Bodyweight | Weighted** switches: each version keeps its own weight. The first switch carries the weight over (a pair of dumbbells ≈ 83% of the barbell for presses, Saeterbakken et al., 2011).
-- **Dumbbells and pounds:** dumbbells log per dumbbell by default, or switch to the total. Machines can be set to pounds, with the kg equivalent shown.
+- **Kilograms or pounds:** choose at setup or in Settings; everything converts, history included. Dumbbells log per dumbbell by default, or switch to the total, and a single machine can use the other unit.
 - **Plate calculator, plank timer, + Add exercise** and **Repeat last session** are all a tap away.
 - **Big jumps:** if you enter a weight far above or below your last one, Zeed checks it's not a typo.
-- **When you finish:** you see what moves up, any personal records, streak milestones and new badges, with confetti for the big moments. Rate your energy and add a note. **Undo finish** takes you back if you finished too early.
+- **When you finish:** two screens in your day's colour. The first shows your time, weight lifted and sets, anything to celebrate (records, streak milestones, new badges, with confetti) and what moves up next time. The second is for sharing your summary picture, rating your energy and adding a note. **Undo finish** takes you back if you finished too early.
 
 ## Your summary picture
 
-Every finished workout has a **Share this workout** card, on the workout-done screen and on that workout in History. It makes a square picture: your day in its colour, weight lifted, sets, records, and each exercise's top set with PRs tagged. Add one of your own photos behind it if you like, then save or share it. The monthly summary has its own picture too.
+Every finished workout has a **Share this workout** card, on that workout in History, and the same picture on the second workout-done screen. It makes a square picture: your day in its colour, weight lifted, sets, records, and each exercise's top set with PRs tagged. Add one of your own photos to show off your lifts: swipe the picture, or tap a style, to choose **Record** (your best new lift), **Added** (weight added for next time, with your lifts) or **Total** (everything you moved). Record appears when you set one, and Added when a weight went up. Then save or share it. The monthly summary has its own picture too.
 
-## Goals
+## Goals, one step at a time
 
-Set a target for an exercise by a date, from the Goal tile or the exercise's chart in Progress. Zeed suggests realistic targets for 8 weeks, 6 months and a year, and rates any target you type in, from Comfortable to Unlikely, with how consistent you'd need to be ("about 8 in 10 planned sessions"). If a target is too ambitious, it suggests a realistic date instead.
+Every lift always has a **next step**: one increment heavier, or one more rep for bodyweight moves. The card on Today shows it, with how many reps you're short of moving up.
 
-The suggestions are based on research:
-- your training level, from strength standards or how long you've lifted, since strength rises fastest in the first months
-- your age, since older lifters gain less muscle from the same training (Peterson et al., 2011)
-- how often you train each muscle (Grgic et al., 2018)
-- breaks, since strength holds for about three weeks off and then declines (Bosquet et al., 2013)
-- your own progress, once you've logged about four weeks
+Tap the card to see:
+- what you've gained since you started, and your estimated max
+- your **path**: where you've been, the next step, and landmarks such as plates a side or your own bodyweight on the bar
 
-Men and women gain strength at similar relative rates (Roberts et al., 2020), so the strength standards you choose only affect how your level is placed.
+**Aim for a bigger target** and Zeed lays it out as a ladder of steps, with a rough date for the next one, a checkpoint and the finish. Clear a step and you're celebrated on the workout-done screen, with the next step ready.
+
+A **long-range estimate** is there if you want it, shown as a range. It is based on research on how fast strength grows at different training levels, your age (Peterson et al., 2011), how often you train each muscle (Grgic et al., 2018) and your own recent progress. Treat it as a guide, not a limit.
 
 ## Tabs
 
@@ -80,7 +79,7 @@ Men and women gain strength at similar relative rates (Roberts et al., 2020), so
 - **Program:** your program, each day's plan and the exercise library.
 - **Profile:**
   - your workouts, streak, best streak and records
-  - **badges** for streaks, workout counts, records and plate milestones, with bronze, silver, gold and platinum tiers. Tap one to see what it takes.
+  - **badges:** nine that level up from bronze to platinum (consistency, workouts, moving up, the four big lifts, total lifted and goals reached), plus one-offs such as Lift-off, Never skip leg day, Strategic napping and the Big three club, and a few secret ones. Your three closest are shown first; tap one to see its levels.
   - records on your main lifts
   - your **strength level** as a multiple of bodyweight
   - your **bodyweight** from start to now

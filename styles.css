@@ -614,6 +614,11 @@ details.more table { margin-top: 12px; }
 
 
 .share-cv { width: 100%; height: auto; border-radius: 16px; margin-top: 12px; display: block; }
+.share-cv.swipe { touch-action: pan-y; cursor: grab; }
+.share-styles { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.share-styles[hidden] { display: none; }
+.share-styles button { padding: 8px 18px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--text-2); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.share-styles button.on { background: var(--accent); color: var(--on-accent); }
 
 /* ---------- program day colours ----------
    Five day colours, from the categorical palette in fixed order: d1 blue, d2 orange, d3 aqua, d4 yellow, d5 magenta.
@@ -883,9 +888,12 @@ details.lib .exlist { margin-top: 6px; }
 .badge .bsvg.locked { color: var(--text); filter: none; }
 .badge:active { transform: scale(.97); }
 /* An earned badge you haven't opened yet gets a slow shine across it. */
-.badge.fresh::after, .nb::after { content: ""; position: absolute; inset: -40% -60%; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); animation: shine 2.4s ease-in-out infinite; pointer-events: none; }
+.bshine { display: block; position: relative; width: fit-content; margin: 0 auto; }
+.badge.fresh .bshine::after, .nb .bshine::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  clip-path: polygon(50% 3.7%, 90% 25%, 93% 28.7%, 93% 73%, 90% 75%, 50% 96.3%, 10% 75%, 7% 73%, 7% 28.7%, 10% 25%);
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.7) 50%, transparent 60%) no-repeat; background-size: 300% 100%; animation: shine 2.4s ease-in-out infinite; }
 .badge.fresh { box-shadow: inset 0 0 0 2px var(--accent); }
-@keyframes shine { 0% { transform: translateX(-60%); } 55%, 100% { transform: translateX(60%); } }
+@keyframes shine { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0 0; } }
 /* New badges on the workout-done screen pop in one after another. */
 .new-badges { margin: 12px 0; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); text-align: center; }
 .new-badges h3 { font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 19px; }
@@ -901,4 +909,144 @@ details.lib .exlist { margin-top: 6px; }
 .badge-detail .bsvg.locked { color: var(--text); }
 .badge-detail h2 { font-family: var(--brand-font); font-weight: 800; font-style: italic; }
 .badge-detail .lvlbar { margin: 12px auto 4px; max-width: 280px; }
-@media (prefers-reduced-motion: reduce) { .nb, .badge-detail.on .bsvg { animation: none; } .badge.fresh::after, .nb::after { animation: none; display: none; } }
+@media (prefers-reduced-motion: reduce) { .nb, .badge-detail.on .bsvg { animation: none; } .badge.fresh .bshine::after, .nb .bshine::after { animation: none; display: none; } }
+
+/* ---------- goals as steps ---------- */
+.step-tile { grid-column: 1 / -1; }
+.step-tile b { font-size: 26px; }
+.step-goal { font-weight: 600; }
+.rdots { display: flex; gap: 4px; width: 100%; margin: 8px 0 4px; }
+.rdots i { flex: 1; height: 9px; border-radius: 5px; background: var(--surface-2); }
+.rdots i.on { background: var(--accent); }
+.next-step { display: flex; flex-direction: column; gap: 2px; margin: 12px 0; padding: 16px; border-radius: 18px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.next-step > b { font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 36px; line-height: 1.1; }
+.next-step small { color: var(--text-2); font-size: 13px; }
+.next-step .rdots i:not(.on) { background: var(--surface); }
+.next-step .bar { width: 100%; margin: 8px 0 4px; }
+.since { display: flex; gap: 8px; margin: 10px 0 0; }
+.since div { flex: 1; background: var(--surface-2); border-radius: 14px; padding: 10px 12px; }
+.since b { display: block; font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 22px; }
+.since small { color: var(--text-2); font-size: 13px; }
+.ladder { list-style: none; margin: 8px 0 12px; padding: 0; }
+.ladder li { display: flex; align-items: center; gap: 12px; padding: 8px 0; position: relative; font-weight: 600; }
+.ladder li::before { content: ""; position: absolute; left: 13px; top: -8px; bottom: 50%; width: 2px; background: var(--line); }
+.ladder li:first-child::before { display: none; }
+.ladder i { width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--line); background: var(--surface); flex: none; z-index: 1; display: grid; place-items: center; font-style: normal; font-size: 13px; }
+.ladder li.done i { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.ladder li.now i { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.ladder small { margin-left: auto; color: var(--muted); font-weight: 500; text-align: right; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.est { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.step-done { display: flex; align-items: center; gap: 14px; margin: 12px 0; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.step-done .bsvg { flex: none; animation: pop .7s cubic-bezier(.2,1.6,.4,1) both; }
+.step-done b { display: block; font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 20px; }
+.step-done small { display: block; color: var(--text-2); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .step-done .bsvg { animation: none; } }
+.tl .rdots { display: flex; flex-direction: row; align-self: stretch; }
+.tl .rdots i { display: block; height: 9px; }
+.tl.step-tile { align-items: stretch; text-align: left; }
+
+/* ---------- badge families ---------- */
+.badges .bsvg { filter: drop-shadow(0 3px 6px rgba(0,0,0,.18)); }
+.nb small { color: var(--text-2); font-size: 12px; }
+.level-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 14px; }
+.level-row span { padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
+.level-row span.on { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: var(--accent); color: var(--text); }
+
+/* ---------- workout done: two screens in the day's colour ---------- */
+#finish {
+  position: fixed; inset: 0; z-index: 19; overflow: hidden auto; overscroll-behavior: contain; text-align: center;
+  --ink: #fff; --ink-back: #14161a; --deep: #0b1022; --box: rgba(255,255,255,.15);
+  color: var(--ink); background: linear-gradient(170deg, var(--day), color-mix(in srgb, var(--day) 45%, var(--deep)));
+  animation: fade .25s;
+}
+/* Light day colours (lime, yellow) take dark text, paler boxes and a gentler fade, so everything stays clear. */
+#finish.light { --ink: #101c06; --ink-back: #fff; --deep: #1d3300; --box: rgba(255,255,255,.5);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--day) 85%, #fff), color-mix(in srgb, var(--day) 85%, var(--deep))); }
+#finish[hidden] { display: none; }
+body.finishing { overflow: hidden; }
+.fin-in { position: relative; min-height: 100%; box-sizing: border-box; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 8px) 18px calc(env(safe-area-inset-bottom) + 16px); }
+.fin-bars { display: flex; gap: 6px; }
+.fin-bars button { flex: 1; height: 24px; border: 0; padding: 10px 0; background: color-mix(in srgb, var(--ink) 35%, transparent); background-clip: content-box; cursor: pointer; }
+.fin-bars button.on { background-color: var(--ink); }
+#finish h2 { margin: 0; font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 34px; color: var(--ink); }
+#finish .fin-in > h3 { margin: 8px 0 0; font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 22px; color: var(--ink); }
+.fin-line { margin: -6px 0 2px; font-weight: 600; }
+.fin-small { margin: 2px 0; font-size: 13px; font-weight: 600; }
+
+/* See-through tinted boxes: the app's colour names are reset inside them so badges, records and lists use the screen's text colour. */
+#finish .fin-box, #finish .celebrate, #finish .step-done, #finish .new-badges, #finish .prs {
+  --text: var(--ink); --text-2: color-mix(in srgb, var(--ink) 90%, transparent); --muted: var(--text-2);
+  --surface: transparent; --surface-2: color-mix(in srgb, var(--ink) 16%, transparent); --line: color-mix(in srgb, var(--ink) 18%, transparent);
+  --warn: var(--ink); --warn-bg: var(--surface-2); --good: var(--ink); --good-bg: var(--surface-2);
+  margin: 0; border: 0; border-radius: 16px; background: var(--box); color: var(--ink); text-align: left;
+}
+.fin-stats { display: flex; gap: 8px; }
+#finish .fin-stats .fin-box { flex: 1; min-width: 0; padding: 12px 4px; text-align: center; }
+.fin-stats b { display: block; font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 22px; white-space: nowrap; }
+.fin-stats small, .fin-up small { display: block; color: var(--text-2); font-size: 13px; }
+#finish .celebrate, #finish .step-done, #finish .prs { padding: 14px; }
+#finish .new-badges { padding: 14px; text-align: center; }
+#finish .new-badges h3 { color: var(--ink); }
+#finish .prs h3 { margin: 0; font-family: inherit; font-weight: 700; font-style: normal; font-size: 15px; color: var(--ink); }
+#finish .fin-note { padding: 12px 14px; font-size: 14px; }
+#finish .fin-up { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
+.fin-up > div { min-width: 0; }
+.fin-up em { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--ink); color: var(--ink-back); font-style: normal; font-size: 11px; font-weight: 800; vertical-align: 1px; }
+.fin-up strong { flex: none; font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 22px; }
+.fin-rest summary { padding: 8px; font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
+.fin-rest summary::-webkit-details-marker { display: none; }
+#finish .fin-rest .outcomes { padding: 0 14px; }
+.fin-rest .outcomes li:first-child { border-top: 0; }
+
+.fin-card { width: min(100%, 46vh); align-self: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.fin-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 18px; box-shadow: 0 14px 34px rgba(0,0,0,.28); }
+.fin-soft { display: block; padding: 13px; border-radius: 14px; background: var(--box); color: var(--ink); font-weight: 700; cursor: pointer; }
+#finish .fin-energy { margin: 0; }
+#finish .fin-energy button { min-width: 0; border: 0; background: var(--box); color: var(--ink); }
+#finish .fin-energy button.on { background: var(--ink); color: var(--ink-back); }
+#finish textarea.fin-box::placeholder { color: color-mix(in srgb, var(--ink) 80%, transparent); }
+#finish textarea.fin-box { width: 100%; box-sizing: border-box; padding: 10px 14px; font: inherit; font-size: 16px; resize: none; }
+.fin-foot { margin-top: auto; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.fin-main { padding: 15px; border: 0; border-radius: 14px; background: #fff; color: #14161a; font: inherit; font-weight: 750; font-size: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18); cursor: pointer; }
+.fin-link { padding: 10px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.fin-link.small { padding: 4px; font-size: 13px; font-weight: 600; text-decoration: underline; }
+#finish .confetti i { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { #finish { animation: none; } }
+
+/* ---------- first launch: monochrome screens that follow the phone's light or dark setting ---------- */
+.onb { position: fixed; inset: 0; z-index: 8; overflow: hidden auto; background: var(--bg); color: var(--text); text-align: center; }
+.onb-in { min-height: 100%; box-sizing: border-box; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px;
+  padding: calc(env(safe-area-inset-top) + 8px) 22px calc(env(safe-area-inset-bottom) + 14px); }
+.onb-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px 0; }
+.onb-mid p { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.5; max-width: 340px; }
+.onb-mark { width: 112px; height: 116px; fill: var(--text); }
+.onb-mark circle { fill: var(--text); }
+.onb-name { font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 52px; line-height: 1.1; }
+.onb-dots { display: flex; gap: 10px; margin-top: 8px; }
+.onb-dots i { width: 11px; height: 11px; border-radius: 50%; }
+.onb-mid h2 { margin: 12px 0 0; font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 27px; }
+.onb-bars { display: flex; gap: 6px; }
+.onb-bars button { flex: 1; height: 24px; border: 0; padding: 10px 0; background: var(--line); background-clip: content-box; cursor: pointer; }
+.onb-bars button.on { background-color: var(--text); }
+.onb-main { padding: 15px; border: 0; border-radius: 14px; background: var(--text); color: var(--bg); font: inherit; font-size: 16px; font-weight: 750; cursor: pointer; }
+.onb-link { display: block; padding: 12px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+/* Each picture borrows a day colour. */
+.onb-1 { --tint: var(--d1); }
+.onb-2 { --tint: var(--d2); }
+.onb-card { width: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 18px; text-align: left; background: color-mix(in srgb, var(--tint) 14%, var(--surface)); }
+.onb-card small { display: block; color: var(--text-2); font-size: 13px; }
+.onb-card > b { display: block; font-family: var(--brand-font); font-weight: 800; font-style: italic; font-size: 34px; line-height: 1.15; }
+.onb-reps { display: flex; gap: 4px; margin: 8px 0; }
+.onb-reps i { flex: 1; height: 9px; border-radius: 5px; background: var(--tint); }
+.onb-arrow { font-size: 24px; color: var(--muted); line-height: 1; }
+.onb-ladder { list-style: none; margin: 0; }
+.onb-ladder li { position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.onb-ladder li + li::before { content: ""; position: absolute; left: 13px; top: -8px; height: 16px; width: 2px; background: var(--line); }
+.onb-ladder i { width: 28px; height: 28px; box-sizing: border-box; flex: none; border-radius: 50%; border: 2.5px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 800; }
+.onb-ladder li.done i { background: var(--tint); border-color: var(--tint); color: #fff; }
+.onb-ladder li.next i { border-color: var(--tint); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 25%, transparent); }
+.onb-ladder small { margin-left: auto; }
+.onb-shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 300px; margin-bottom: 8px; }
+.onb-shelf .bsvg { filter: drop-shadow(0 4px 10px rgba(0,0,0,.22)); }
