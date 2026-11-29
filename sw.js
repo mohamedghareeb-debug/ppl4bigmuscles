@@ -1,13 +1,13 @@
 // Offline cache. Each release has its own VERSION, and opening Zeed replaces the old saved copy with the new one.
-const VERSION = 'zeed-v54';
-const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/badges.png',
+const VERSION = 'zeed-v55';
+const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'badge-art.js', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'fonts/saira-800-italic.woff2'];
 
 // cache: 'reload' skips the browser's own HTTP cache, so a new version never stores stale files.
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION)
-    .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
+    .then(c => Promise.all(ASSETS.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))))
     .then(() => self.skipWaiting()));
 });
 
